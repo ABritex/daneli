@@ -1,10 +1,11 @@
 import type { ResumeActivity, ResumeCertificate, ResumeEducation, ResumeExperience, ResumeProfile, ResumeProject, ResumeSkillGroup } from "@/lib/db-content";
+import { groupByPeriod } from "@/lib/resume-group";
 
 // everything the PDF needs. the page's `resume` prop already satisfies this (extra fields are fine)
 export type ResumeData = {
     profile: ResumeProfile;
     experiences: ResumeExperience[];
-    education: ResumeEducation | null;
+    education: ResumeEducation[];
     skills: ResumeSkillGroup[];
     certificates: ResumeCertificate[];
     projects: ResumeProject[];
@@ -13,22 +14,56 @@ export type ResumeData = {
 
 // react-pdf only reads jpg/png, and the admin photo can be webp/avif (or on another origin).
 // draw it to a canvas and hand back a jpeg data url; null means "skip the photo"
-async function photoToDataUrl(url: string): Promise<string | null> {
+async function fetchPhotoBlob(url: string): Promise<Blob> {
+    // 1) direct. works for same-origin and for hosts that send CORS headers
     try {
         const res = await fetch(url);
-        if (!res.ok) return null;
-        const bitmap = await createImageBitmap(await res.blob());
-        const scale = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+        if (res.ok) return await res.blob();
+    } catch {
+        // CORS or network error: fall through to the proxy
+    }
+    // 2) same-origin proxy. this is what saves you when the image host has no CORS headers
+    const res = await fetch(`/api/resume-photo?url=${encodeURIComponent(url)}`);
+    if (!res.ok) throw new Error(`photo proxy ${res.status}`);
+    return await res.blob();
+}
+
+async function decodeToCanvas(blob: Blob): Promise<{ source: CanvasImageSource; width: number; height: number }> {
+    try {
+        const bmp = await createImageBitmap(blob);
+        return { source: bmp, width: bmp.width, height: bmp.height };
+    } catch {
+        // some browsers can't createImageBitmap every format (avif, svg): decode via <img> instead
+        const objUrl = URL.createObjectURL(blob);
+        try {
+            const img = new window.Image();
+            img.decoding = "async";
+            img.src = objUrl;
+            await img.decode();
+            return { source: img, width: img.naturalWidth, height: img.naturalHeight };
+        } finally {
+            setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+        }
+    }
+}
+
+async function photoToDataUrl(url: string): Promise<string | null> {
+    try {
+        const blob = await fetchPhotoBlob(url);
+        const { source, width, height } = await decodeToCanvas(blob);
+        if (!width || !height) throw new Error("photo has no size");
+        const scale = Math.min(1, 600 / Math.max(width, height));
         const canvas = document.createElement("canvas");
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
         const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
+        if (!ctx) throw new Error("no 2d context");
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL("image/jpeg", 0.9);
-    } catch {
+    } catch (err) {
+        console.warn("[resume] photo skipped:", url, err);
         return null;
     }
 }
@@ -42,8 +77,12 @@ const lines = (text: string) =>
         .map((l) => l.trim())
         .filter(Boolean);
 
-// builds the <Document>. layout copies DEL_VILLAR_Resume_2026.pdf: US Letter, 1in side margins,
-// photo + name block, ruled section headings, period in a left column, entry details on the right
+// projects and activities share one section, so they get one list shape
+type ProjectActivityItem = { kind: "project"; period?: string; data: ResumeProject } | { kind: "activity"; period?: string; data: ResumeActivity };
+
+// builds the <Document>. layout copies the resume page: US Letter, 1in side margins,
+// photo + name block, ruled section headings, year in a left column (one per year group),
+// every entry of that year stacked on the right
 export async function createResumeElement(resume: ResumeData, photo: string | null = null) {
     const { Document, Page, Text, View, Image, Link, StyleSheet, Font } = await import("@react-pdf/renderer");
     Font.registerHyphenationCallback((word) => [word]); // no mid-word breaks in justified bullets
@@ -54,7 +93,7 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
 
         // header: photo left, name + contacts right, rule underneath
         header: { flexDirection: "row", alignItems: "center", paddingBottom: 30, borderBottomWidth: 1, borderBottomColor: "#000" },
-        photo: { width: 100, height: 92, objectFit: "cover", marginLeft: 6, marginRight: 14 },
+        photo: { width: 100, height: 92, objectFit: "contain", marginLeft: 6, marginRight: 14 },
         headerText: { flex: 1, paddingLeft: 6 },
         name: { fontFamily: "Helvetica-Bold", fontSize: 16, marginBottom: 6 },
         subtitle: { fontSize: 10.5 },
@@ -66,10 +105,12 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         h2: { fontFamily: "Helvetica-Bold", fontSize: 12 },
         about: { fontSize: 10.5 },
 
-        // entry: period column + details column
+        // year group: period column + stacked items column
         entry: { flexDirection: "row", marginTop: 10 },
         period: { width: 113, paddingLeft: 5, fontFamily: "Helvetica-Bold", fontSize: 10.5 },
         body: { flex: 1, paddingRight: 4 },
+        item: { marginTop: 10 },
+        itemFirst: { marginTop: 0 },
         title: { fontFamily: "Helvetica-Bold", fontSize: 10.5 },
         titleLink: { color: "#3a7c8f", textDecoration: "underline" },
         sub: { fontFamily: "Helvetica-Oblique", fontSize: 9, marginTop: 1 },
@@ -109,14 +150,29 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         </View>
     );
 
-    const Entry = ({ period, children }: { period?: string; children: React.ReactNode }) => (
-        <View style={s.entry} wrap={false}>
-            <Text style={s.period}>{period || ""}</Text>
-            <View style={s.body}>{children}</View>
-        </View>
+    // one row per period. every item sharing that period is stacked in the right column,
+    // in admin order. each item is unbreakable, the group itself can split across pages
+    const Grouped = <T extends { period?: string | null }>({ items, render }: { items: T[]; render: (x: T) => React.ReactNode }) => (
+        <>
+            {groupByPeriod(items).map((g) => (
+                <View key={g.period || "no-period"} style={s.entry}>
+                    <Text style={s.period}>{g.period}</Text>
+                    <View style={s.body}>
+                        {g.items.map((x, i) => (
+                            <View key={i} style={i === 0 ? s.itemFirst : s.item} wrap={false}>
+                                {render(x)}
+                            </View>
+                        ))}
+                    </View>
+                </View>
+            ))}
+        </>
     );
 
-    const hasProjects = resume.projects.length > 0 || resume.activities.length > 0;
+    const projectActivityItems: ProjectActivityItem[] = [
+        ...resume.projects.map((data) => ({ kind: "project" as const, period: data.period, data })),
+        ...resume.activities.map((data) => ({ kind: "activity" as const, period: data.period, data })),
+    ];
 
     return (
         <Document title={`${p.name || "Resume"} — Resume`} author={p.name || undefined}>
@@ -162,54 +218,66 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
                     </Section>
                 ) : null}
 
-                {resume.education ? (
+                {resume.education.length > 0 ? (
                     <Section title="Education">
-                        <Entry period={resume.education.period}>
-                            <Text style={s.title}>{resume.education.degree}</Text>
-                            {resume.education.school ? <Text style={s.sub}>{resume.education.school}</Text> : null}
-                            {resume.education.description ? <Bullets text={resume.education.description} /> : null}
-                        </Entry>
+                        <Grouped
+                            items={resume.education}
+                            render={(e) => (
+                                <>
+                                    <Text style={s.title}>{e.degree}</Text>
+                                    {e.school ? <Text style={s.sub}>{e.school}</Text> : null}
+                                    {e.description ? <Bullets text={e.description} /> : null}
+                                </>
+                            )}
+                        />
                     </Section>
                 ) : null}
 
                 {resume.experiences.length > 0 ? (
                     <Section title="Work Experiences">
-                        {resume.experiences.map((e, i) => (
-                            <Entry key={`${e.role}-${i}`} period={e.period}>
-                                <Text style={s.title}>{e.role}</Text>
-                                {e.company ? <Text style={s.sub}>{e.company}</Text> : null}
-                                {e.description ? <Bullets text={e.description} /> : null}
-                            </Entry>
-                        ))}
+                        <Grouped
+                            items={resume.experiences}
+                            render={(e) => (
+                                <>
+                                    <Text style={s.title}>{e.role}</Text>
+                                    {e.company ? <Text style={s.sub}>{e.company}</Text> : null}
+                                    {e.description ? <Bullets text={e.description} /> : null}
+                                </>
+                            )}
+                        />
                     </Section>
                 ) : null}
 
-                {hasProjects ? (
+                {projectActivityItems.length > 0 ? (
                     <Section title="Projects & Activities">
-                        {resume.projects.map((x, i) => (
-                            <Entry key={`${x.title}-${i}`} period={x.period}>
-                                <Text style={s.title}>
-                                    {x.link && isHttp(x.link) ? (
-                                        <Link src={x.link.trim()} style={s.titleLink}>
-                                            {x.title}
-                                        </Link>
-                                    ) : (
-                                        x.title
-                                    )}
-                                </Text>
-                                {x.role ? <Text style={s.sub}>{x.role}</Text> : null}
-                                {x.description ? <Bullets text={x.description} /> : null}
-                                {x.tags.length > 0 ? <Text style={s.small}>{x.tags.join("  •  ")}</Text> : null}
-                                {x.link && !isHttp(x.link) ? <Text style={s.small}>{x.link}</Text> : null}
-                            </Entry>
-                        ))}
-                        {resume.activities.map((a, i) => (
-                            <Entry key={`${a.title}-${i}`} period={a.period}>
-                                <Text style={s.title}>{a.title}</Text>
-                                {a.organization ? <Text style={s.sub}>{a.organization}</Text> : null}
-                                {a.description ? <Bullets text={a.description} /> : null}
-                            </Entry>
-                        ))}
+                        <Grouped
+                            items={projectActivityItems}
+                            render={(item) =>
+                                item.kind === "project" ? (
+                                    <>
+                                        <Text style={s.title}>
+                                            {item.data.link && isHttp(item.data.link) ? (
+                                                <Link src={item.data.link.trim()} style={s.titleLink}>
+                                                    {item.data.title}
+                                                </Link>
+                                            ) : (
+                                                item.data.title
+                                            )}
+                                        </Text>
+                                        {item.data.role ? <Text style={s.sub}>{item.data.role}</Text> : null}
+                                        {item.data.description ? <Bullets text={item.data.description} /> : null}
+                                        {item.data.tags.length > 0 ? <Text style={s.small}>{item.data.tags.join("  •  ")}</Text> : null}
+                                        {item.data.link && !isHttp(item.data.link) ? <Text style={s.small}>{item.data.link}</Text> : null}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Text style={s.title}>{item.data.title}</Text>
+                                        {item.data.organization ? <Text style={s.sub}>{item.data.organization}</Text> : null}
+                                        {item.data.description ? <Bullets text={item.data.description} /> : null}
+                                    </>
+                                )
+                            }
+                        />
                     </Section>
                 ) : null}
 
@@ -234,20 +302,23 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
 
                 {resume.certificates.length > 0 ? (
                     <Section title="Certificates">
-                        {resume.certificates.map((c, i) => (
-                            <Entry key={`${c.title}-${i}`} period={c.date}>
-                                <Text style={s.title}>
-                                    {c.url && isHttp(c.url) ? (
-                                        <Link src={c.url.trim()} style={s.titleLink}>
-                                            {c.title}
-                                        </Link>
-                                    ) : (
-                                        c.title
-                                    )}
-                                </Text>
-                                {c.issuer ? <Text style={s.sub}>{c.issuer}</Text> : null}
-                            </Entry>
-                        ))}
+                        <Grouped
+                            items={resume.certificates.map((c) => ({ ...c, period: c.date }))}
+                            render={(c) => (
+                                <>
+                                    <Text style={s.title}>
+                                        {c.url && isHttp(c.url) ? (
+                                            <Link src={c.url.trim()} style={s.titleLink}>
+                                                {c.title}
+                                            </Link>
+                                        ) : (
+                                            c.title
+                                        )}
+                                    </Text>
+                                    {c.issuer ? <Text style={s.sub}>{c.issuer}</Text> : null}
+                                </>
+                            )}
+                        />
                     </Section>
                 ) : null}
             </Page>

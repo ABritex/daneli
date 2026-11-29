@@ -176,7 +176,7 @@ export type ResumeProfile = { name: string; title: string; phone: string; email:
 
 export async function getResumeData(): Promise<{
     experiences: ResumeExperience[];
-    education: ResumeEducation | null;
+    education: ResumeEducation[];
     skills: ResumeSkillGroup[];
     certificates: ResumeCertificate[];
     projects: ResumeProject[];
@@ -227,9 +227,7 @@ export async function getResumeData(): Promise<{
 
             return {
                 experiences: expRows.map((r) => ({ role: r.role, company: r.company, period: r.period, description: r.description })),
-                education: eduRows.length
-                    ? { degree: eduRows[0].degree, school: eduRows[0].school, period: eduRows[0].period, description: eduRows[0].description }
-                    : null,
+                education: eduRows.map((e) => ({ degree: e.degree, school: e.school, period: e.period, description: e.description })),
                 skills: skillRows.map((s) => ({ category: s.category, items: s.items ?? [] })),
                 certificates: certRows.map((c) => ({ title: c.title, issuer: c.issuer, date: c.date, url: c.url })),
                 projects: projectRows.map((p) => ({ title: p.title, description: p.description, role: p.role, link: p.link, period: p.period, tags: p.tags ?? [] })),
@@ -251,7 +249,7 @@ export async function getResumeData(): Promise<{
         {
             // Fallback only on DB error/unavailability (e.g. tables not migrated yet)
             experiences: staticExperience.map((e) => ({ role: e.role, company: e.company, period: e.period, description: e.desc })),
-            education: { degree: staticEducation.degree, school: staticEducation.school, period: staticEducation.period, description: staticEducation.desc },
+            education: [{ degree: staticEducation.degree, school: staticEducation.school, period: staticEducation.period, description: staticEducation.desc }],
             skills: staticSkills.map((s) => ({ category: s.cat, items: s.items })),
             certificates: [],
             projects: [],

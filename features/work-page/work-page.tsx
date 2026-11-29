@@ -157,7 +157,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                     <div data-pop="" className="relative w-full will-change-transform">
                         <div
                             {...{ [FADE_ATTR]: "" }}
-                            className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/10] overflow-hidden bg-[#111]"
+                            className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9] overflow-hidden bg-[#111]"
                             style={{ borderRadius: 6, filter: "blur(var(--mb, 0px))" }}
                         >
                             <GalleryMedia
@@ -193,7 +193,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                             ) : null}
                             <div
                                 {...{ [FADE_ATTR]: "" }}
-                                className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/10] overflow-hidden bg-[#111]"
+                                className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9] overflow-hidden bg-[#111]"
                                 style={{ borderRadius: 6, filter: "blur(var(--mb, 0px))" }}
                             >
                                 {(() => {
@@ -236,7 +236,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                         <div data-pop="" className="relative w-full will-change-transform">
                             <div
                                 {...{ [FADE_ATTR]: "" }}
-                                className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/10] overflow-hidden bg-[#111]"
+                                className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9] overflow-hidden bg-[#111]"
                                 style={{ borderRadius: 6, filter: "blur(var(--mb, 0px))" }}
                             >
                                 <GalleryMedia src={item.url} alt={`${resolved.name} ${i + 1}`} autoPlay />

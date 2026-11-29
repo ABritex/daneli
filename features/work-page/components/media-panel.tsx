@@ -1,6 +1,6 @@
 import { FADE_ATTR } from "@/features/works";
 
-const PANEL = "w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/10]";
+const PANEL = "w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9]";
 const MB = { filter: "blur(var(--mb, 0px))" } as const;
 
 type MediaPanelProps = {

@@ -12,7 +12,7 @@ import { SkillsSection } from "./components/skills-section";
 type ResumePageProps = {
     resume: {
         experiences: ResumeExperience[];
-        education: ResumeEducation | null;
+        education: ResumeEducation[];
         skills: ResumeSkillGroup[];
         certificates: ResumeCertificate[];
         projects: ResumeProject[];
@@ -35,7 +35,7 @@ export function ResumePage({ resume }: ResumePageProps) {
                 <div className="flex flex-col gap-10 border-b border-foreground/15 pb-16 md:flex-row md:items-start md:justify-between md:pb-20 print:pb-8">
                     <div className="max-w-4xl">
                         <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45 print:text-foreground/70">Resume / CV</p>
-                        <h1 className="mt-6 font-monument text-[clamp(3.2rem,10vw,8rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.02em] text-foreground print:text-[2.5rem]">
+                        <h1 className="mt-6 font-monument text-[clamp(2rem,6vw,5rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.02em] text-foreground print:text-[2rem]">
                             {displayName}
                         </h1>
                         {subtitle ? <p className="mt-6 max-w-2xl text-sm leading-relaxed text-foreground/65 md:text-base print:text-foreground/80">{subtitle}</p> : null}
@@ -79,7 +79,7 @@ export function ResumePage({ resume }: ResumePageProps) {
             <SkillsSection skills={resume.skills} />
             {resume.activities.length > 0 ? <ActivitiesSection activities={resume.activities} /> : null}
             {resume.certificates.length > 0 ? <CertificatesSection certificates={resume.certificates} /> : null}
-            {resume.education ? <EducationSection education={resume.education} /> : null}
+            {resume.education.length > 0 ? <EducationSection education={resume.education} /> : null}
 
             <div className="mx-auto w-full max-w-7xl pb-24 pt-12 print:hidden">
                 <Link href="/" className="inline-flex items-center gap-3 font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/55 transition-colors hover:text-foreground">
