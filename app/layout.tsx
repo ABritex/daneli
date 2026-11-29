@@ -103,12 +103,7 @@ gtag('js', new Date());`,
             </head>
             <body className="min-h-full flex flex-col">
                 <noscript>
-                    <iframe
-                        src="https://www.googletagmanager.com/ns.html?id=GTM-PL7HWSM9"
-                        height="0"
-                        width="0"
-                        style={{ display: "none", visibility: "hidden" }}
-                    />
+                    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PL7HWSM9" height="0" width="0" style={{ display: "none", visibility: "hidden" }} />
                 </noscript>
                 <JsonLd data={[websiteJsonLd, personJsonLd]} />
                 <ConsoleEasterEgg />

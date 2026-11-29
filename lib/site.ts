@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const siteConfig = {
     name: "DanEli",
-    title: "DanEli — Creative Director & Visual Designer",
+    title: "DanEli | Creative Generalist",
     description: "Portfolio of Elijah Daniel V. Reyes, a creative generalist specializing in cinematography, 3D motion, VFX, and visual storytelling.",
     url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://dan-eli.vercel.app",
     ogImage: "/opengraph-image",
