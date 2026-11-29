@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { GalleryMedia } from "./components/gallery-media";
 import { getWorkPoster, getWorkSlug, getWorkVideo, proxyWork, works as staticWorks, useWorkTransition, PAGE_BG, FADE_ATTR, type Work } from "@/features/works";
@@ -16,6 +16,7 @@ import { useSmoothHorizontalScroll } from "./hooks/use-smooth-horizontal-scroll"
 export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work; allWorks?: Work[] }) {
     const resolved = useMemo(() => (rawWork ? proxyWork(rawWork) : undefined), [rawWork]);
     const allWorks = useMemo(() => rawAllWorks?.map(proxyWork), [rawAllWorks]);
+    const [playingVideo, setPlayingVideo] = useState(false);
 
     const rootRef = useRef<HTMLElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -201,14 +202,35 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                     const v = resolved.video || "";
                                     const ytMatch = v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/);
                                     if (ytMatch) {
+                                        if (playingVideo) {
+                                            return (
+                                                <iframe
+                                                    className="absolute inset-0 h-full w-full"
+                                                    src={`https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0&modestbranding=1&playsinline=1&autoplay=1`}
+                                                    title={`${resolved.name} video`}
+                                                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                                    allowFullScreen
+                                                />
+                                            );
+                                        }
                                         return (
-                                            <iframe
-                                                className="absolute inset-0 h-full w-full"
-                                                src={`https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0&modestbranding=1&playsinline=1`}
-                                                title={`${resolved.name} video`}
-                                                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                                                allowFullScreen
-                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setPlayingVideo(true)}
+                                                aria-label="Play video"
+                                                className="group absolute inset-0 h-full w-full cursor-pointer"
+                                            >
+                                                <img
+                                                    src={`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`}
+                                                    alt=""
+                                                    className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+                                                />
+                                                <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-black/40 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
+                                                    <svg viewBox="0 0 24 24" className="ml-0.5 h-6 w-6 fill-white" aria-hidden="true">
+                                                        <path d="M8 5v14l11-7z" />
+                                                    </svg>
+                                                </span>
+                                            </button>
                                         );
                                     }
                                     return <video src={v} poster={getWorkPoster(resolved)} controls playsInline className="absolute inset-0 h-full w-full object-cover" />;

@@ -119,6 +119,8 @@ const MEDIA = "relative isolate block h-full w-full overflow-hidden rounded-[var
 const PARALLAX = "absolute inset-0 block";
 const IMAGE =
     "pointer-events-none block h-full w-full object-cover opacity-0 select-none [-webkit-user-drag:none] [transition:opacity_0.5s_ease,transform_0.8s_cubic-bezier(0.2,0.8,0.2,1)] data-[loaded]:opacity-100 group-data-[hover=zoom]/masonry:group-hover/item:[transform:scale(1.07)]";
+const YT_IFRAME =
+    "block h-full w-full select-none";
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i;
 const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/;
 function getYouTubeId(url: string): string | null {
@@ -266,6 +268,7 @@ const Masonry = ({
     const [ghosts, setGhosts] = useState<Ghost[]>([]);
     const [openId, setOpenId] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
+    const [playingYt, setPlayingYt] = useState<Set<string>>(new Set());
 
     const settings = {
         gap: Math.max(0, gap),
@@ -332,9 +335,6 @@ const Masonry = ({
             return undefined;
         }
         let cancelled = false;
-        const timer = setTimeout(() => {
-            if (!cancelled) setReady(true);
-        }, 2500);
         missing.forEach((item) => {
             const src = item.video || item.img;
             const ytId = getYouTubeId(src);
@@ -366,7 +366,6 @@ const Masonry = ({
         });
         return () => {
             cancelled = true;
-            clearTimeout(timer);
         };
     }, [itemsKey]);
 
@@ -509,7 +508,14 @@ const Masonry = ({
         const spring = springs.current.get(id);
         if (!spring || spring.shown) return;
         if (!loaded.current.has(id)) {
-            waiting.current.add(id);
+            if (!waiting.current.has(id)) {
+                waiting.current.add(id);
+                setTimeout(() => {
+                    if (!waiting.current.has(id)) return;
+                    loaded.current.add(id);
+                    revealRef.current(id);
+                }, 2500);
+            }
             return;
         }
         waiting.current.delete(id);
@@ -754,6 +760,10 @@ const Masonry = ({
         const drag = dragRef.current;
         const root = rootRef.current;
         if (!drag || !root || event.pointerId !== drag.pointerId) return;
+        if (event.pointerType === "mouse" && event.buttons === 0) {
+            finishDrag();
+            return;
+        }
         if (!drag.active) {
             if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
             const spring = springs.current.get(drag.id);
@@ -826,6 +836,13 @@ const Masonry = ({
             event.preventDefault();
             return;
         }
+        const src = item.video || item.img;
+        const ytId = getYouTubeId(src);
+        if (ytId && !settingsRef.current.lightbox && !playingYt.has(String(item.id))) {
+            event.preventDefault();
+            setPlayingYt((prev) => new Set(prev).add(String(item.id)));
+            return;
+        }
         const s = settingsRef.current;
         s.onItemClick?.(item, index, event);
         if (event.defaultPrevented) return;
@@ -888,13 +905,13 @@ const Masonry = ({
         );
         backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease", fill: "forwards" });
         box?.querySelectorAll("[data-box-fade]").forEach((node) => node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
-        animation.finished
-            .then(() => {
-                if (token !== tokenRef.current) return;
-                setOpenId(null);
-                setClosing(false);
-            })
-            .catch(() => {});
+        const done = () => {
+            if (token !== tokenRef.current) return;
+            setOpenId(null);
+            setClosing(false);
+        };
+        animation.finished.then(done, done);
+        setTimeout(done, 600);
     };
 
     const stepBox = (direction: number) => {
@@ -1006,17 +1023,40 @@ const Masonry = ({
                                 const ytId = getYouTubeId(src);
                                 const isVideoFile = !!item.video || VIDEO_EXT.test(src);
                                 if (ytId) {
+                                    const isPlaying = playingYt.has(String(item.id));
+                                    if (isPlaying) {
+                                        return (
+                                            <iframe
+                                                className={YT_IFRAME}
+                                                src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1&autoplay=1`}
+                                                title={item.title || item.alt || "YouTube video"}
+                                                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                                allowFullScreen
+                                                style={{ border: 0 }}
+                                            />
+                                        );
+                                    }
                                     return (
-                                        <iframe
-                                            className={IMAGE}
-                                            src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`}
-                                            title={item.title || item.alt || "YouTube video"}
-                                            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                                            allowFullScreen
-                                            style={{ border: 0 }}
-                                            data-loaded={loaded.current.has(id) ? "" : undefined}
-                                            onLoad={() => markLoaded(id)}
-                                        />
+                                        <>
+                                            <img
+                                                className={IMAGE}
+                                                src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
+                                                alt={item.alt ?? item.title ?? "YouTube video"}
+                                                draggable={false}
+                                                decoding="async"
+                                                data-loaded={loaded.current.has(id) ? "" : undefined}
+                                                ref={(image) => {
+                                                    if (image?.complete && image.naturalWidth && !loaded.current.has(id)) markLoaded(id);
+                                                }}
+                                                onLoad={() => markLoaded(id)}
+                                                onError={() => markLoaded(id)}
+                                            />
+                                            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white shadow-lg">
+                                                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 ml-0.5"><path d="M8 5v14l11-7z"/></svg>
+                                                </span>
+                                            </span>
+                                        </>
                                     );
                                 }
                                 return isVideoFile ? (
@@ -1115,7 +1155,7 @@ const Masonry = ({
                             const ytId = getYouTubeId(src);
                             const isVideoFile = !!ghost.item.video || VIDEO_EXT.test(src);
                             if (ytId) {
-                                return <iframe className={IMAGE} src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`} title="" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ border: 0 }} data-loaded="" />;
+                                return <img className={IMAGE} src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`} alt="" data-loaded="" draggable={false} />;
                             }
                             return isVideoFile ? (
                                 <video className={IMAGE} src={src} autoPlay muted loop playsInline data-loaded="" />
