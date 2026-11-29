@@ -166,9 +166,20 @@ export const resumeActivities = pgTable("resume_activities", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+// Gallery sections (e.g. "Selected Frames")
+export const gallerySections = pgTable("gallery_sections", {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    published: boolean("published").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Gallery (masonry) items - editable in admin
 export const galleryItems = pgTable("gallery_items", {
     id: uuid("id").defaultRandom().primaryKey(),
+    sectionId: uuid("section_id").references(() => gallerySections.id, { onDelete: "set null" }),
     imageUrl: text("image_url").notNull(),
     title: text("title").default("").notNull(),
     subtitle: text("subtitle").default("").notNull(),

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { galleryItems, heroImages, resumeActivities, resumeCertificates, resumeEducation, resumeExperiences, resumeProjects, resumeSkills, siteSettings, works as worksTable } from "@/db/schema";
+import { galleryItems, gallerySections, heroImages, resumeActivities, resumeCertificates, resumeEducation, resumeExperiences, resumeProjects, resumeSkills, siteSettings, works as worksTable } from "@/db/schema";
 import { ART, ART_MOBILE } from "@/features/landing-page/hero-section/config/art";
 import { EDUCATION as staticEducation, EXPERIENCE as staticExperience, SKILLS as staticSkills } from "@/features/resume-page/config/resume-data";
 import { siteConfig } from "@/lib/site";
@@ -73,23 +73,40 @@ export type GalleryItemRow = {
     awardYear: string;
 };
 
-export async function getGalleryItems(): Promise<GalleryItemRow[]> {
+export type GallerySectionRow = {
+    id: string;
+    name: string;
+    items: GalleryItemRow[];
+};
+
+export async function getGallerySections(): Promise<GallerySectionRow[]> {
     return retryOnce(
-        "getGalleryItems",
+        "getGallerySections",
         async () => {
             const db = getDb();
-            const rows = await db.select().from(galleryItems).where(eq(galleryItems.published, true)).orderBy(asc(galleryItems.sortOrder));
-            return rows.map((r) => ({
-                id: r.id,
-                imageUrl: r.imageUrl,
-                title: r.title,
-                subtitle: r.subtitle,
-                awardWinning: r.awardWinning,
-                awardTopText: r.awardTopText,
-                awardSublabel: r.awardSublabel,
-                awardLabel: r.awardLabel || "AWARD WINNING",
-                awardYear: r.awardYear || "",
-            }));
+            const sections = await db.select().from(gallerySections).where(eq(gallerySections.published, true)).orderBy(asc(gallerySections.sortOrder));
+            const items = await db.select().from(galleryItems).where(eq(galleryItems.published, true)).orderBy(asc(galleryItems.sortOrder));
+            const bySection = new Map<string, GalleryItemRow[]>();
+            for (const r of items) {
+                const sid = r.sectionId ?? "__none__";
+                if (!bySection.has(sid)) bySection.set(sid, []);
+                bySection.get(sid)!.push({
+                    id: r.id,
+                    imageUrl: r.imageUrl,
+                    title: r.title,
+                    subtitle: r.subtitle,
+                    awardWinning: r.awardWinning,
+                    awardTopText: r.awardTopText,
+                    awardSublabel: r.awardSublabel,
+                    awardLabel: r.awardLabel || "AWARD WINNING",
+                    awardYear: r.awardYear || "",
+                });
+            }
+            return sections.map((s) => ({
+                id: s.id,
+                name: s.name,
+                items: bySection.get(s.id) ?? [],
+            })).filter((s) => s.items.length > 0 || true); // include empty sections? probably yes
         },
         [],
     );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Masonry, { type MasonryItem } from "@/components/ui/masonry";
+import Masonry from "@/components/ui/masonry";
 import { createPageMetadata } from "@/lib/site";
-import { getGalleryItems } from "@/lib/db-content";
+import { getGallerySections } from "@/lib/db-content";
 
 export const metadata: Metadata = createPageMetadata({
     title: "Gallery",
@@ -12,18 +12,7 @@ export const metadata: Metadata = createPageMetadata({
 export const instant = false;
 
 export default async function GalleryPage() {
-    const rows = await getGalleryItems();
-    const items: MasonryItem[] = rows.map((r) => ({
-        id: r.id,
-        img: r.imageUrl,
-        title: r.title || undefined,
-        description: r.subtitle || undefined,
-        awardWinning: r.awardWinning,
-        awardTopText: r.awardTopText || undefined,
-        awardSublabel: r.awardSublabel || undefined,
-        awardLabel: r.awardLabel || undefined,
-        awardYear: r.awardYear || undefined,
-    }));
+    const sections = await getGallerySections();
 
     return (
         <main className="min-h-dvh bg-background px-6 py-24 text-foreground md:px-10">
@@ -31,13 +20,41 @@ export default async function GalleryPage() {
                 <div className="mb-10">
                     <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/55">Gallery</p>
                     <h1 className="mt-4 font-monument text-[clamp(2.5rem,8vw,6rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.02em]">
-                        Selected
-                        <br />
-                        Frames
+                        Gallery
                     </h1>
                 </div>
 
-                <Masonry items={items} columns="auto" columnWidth={280} gap={16} radius={8} hoverEffect="zoom" captions="hover" lightbox />
+                {sections.length === 0 ? (
+                    <p className="text-foreground/60">No gallery sections yet.</p>
+                ) : (
+                    sections.map((section) => (
+                        <section key={section.id} className="mb-16 last:mb-0">
+                            <h2 className="mb-6 font-monument text-[clamp(1.5rem,4vw,3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.02em]">
+                                {section.name}
+                            </h2>
+                            <Masonry
+                                items={section.items.map((r) => ({
+                                    id: r.id,
+                                    img: r.imageUrl,
+                                    title: r.title || undefined,
+                                    description: r.subtitle || undefined,
+                                    awardWinning: r.awardWinning,
+                                    awardTopText: r.awardTopText || undefined,
+                                    awardSublabel: r.awardSublabel || undefined,
+                                    awardLabel: r.awardLabel || undefined,
+                                    awardYear: r.awardYear || undefined,
+                                }))}
+                                columns="auto"
+                                columnWidth={280}
+                                gap={16}
+                                radius={8}
+                                hoverEffect="zoom"
+                                captions="hover"
+                                lightbox
+                            />
+                        </section>
+                    ))
+                )}
             </div>
         </main>
     );
