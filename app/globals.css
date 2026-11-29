@@ -20,6 +20,22 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/font-face/NeueMontreal-Medium.otf") format("opentype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/font-face/NeueMontreal-Bold.otf") format("opentype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);

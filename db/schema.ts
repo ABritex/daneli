@@ -165,3 +165,20 @@ export const resumeActivities = pgTable("resume_activities", {
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// Gallery (masonry) items - editable in admin
+export const galleryItems = pgTable("gallery_items", {
+    id: uuid("id").defaultRandom().primaryKey(),
+    imageUrl: text("image_url").notNull(),
+    title: text("title").default("").notNull(),
+    subtitle: text("subtitle").default("").notNull(),
+    awardWinning: boolean("award_winning").default(false).notNull(),
+    awardTopText: text("award_top_text").default("").notNull(),
+    awardSublabel: text("award_sublabel").default("").notNull(),
+    awardLabel: text("award_label").default("AWARD WINNING").notNull(),
+    awardYear: text("award_year").default("").notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    published: boolean("published").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

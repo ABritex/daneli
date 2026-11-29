@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { heroImages, resumeActivities, resumeCertificates, resumeEducation, resumeExperiences, resumeProjects, resumeSkills, siteSettings, works as worksTable } from "@/db/schema";
+import { galleryItems, heroImages, resumeActivities, resumeCertificates, resumeEducation, resumeExperiences, resumeProjects, resumeSkills, siteSettings, works as worksTable } from "@/db/schema";
 import { ART, ART_MOBILE } from "@/features/landing-page/hero-section/config/art";
 import { EDUCATION as staticEducation, EXPERIENCE as staticExperience, SKILLS as staticSkills } from "@/features/resume-page/config/resume-data";
 import { siteConfig } from "@/lib/site";
@@ -58,6 +58,40 @@ export async function getWorks(): Promise<Work[]> {
             return rows.map(toWork);
         },
         staticWorks,
+    );
+}
+
+export type GalleryItemRow = {
+    id: string;
+    imageUrl: string;
+    title: string;
+    subtitle: string;
+    awardWinning: boolean;
+    awardTopText: string;
+    awardSublabel: string;
+    awardLabel: string;
+    awardYear: string;
+};
+
+export async function getGalleryItems(): Promise<GalleryItemRow[]> {
+    return retryOnce(
+        "getGalleryItems",
+        async () => {
+            const db = getDb();
+            const rows = await db.select().from(galleryItems).where(eq(galleryItems.published, true)).orderBy(asc(galleryItems.sortOrder));
+            return rows.map((r) => ({
+                id: r.id,
+                imageUrl: r.imageUrl,
+                title: r.title,
+                subtitle: r.subtitle,
+                awardWinning: r.awardWinning,
+                awardTopText: r.awardTopText,
+                awardSublabel: r.awardSublabel,
+                awardLabel: r.awardLabel || "AWARD WINNING",
+                awardYear: r.awardYear || "",
+            }));
+        },
+        [],
     );
 }
 
