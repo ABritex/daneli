@@ -6,11 +6,11 @@ const SITE_LAST_MODIFIED = new Date("2026-11-26");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const works = await getWorks();
-    const staticRoutes: MetadataRoute.Sitemap = ["", "/contact", "/resume"].map((route) => ({
+    const staticRoutes: MetadataRoute.Sitemap = ["", "/gallery", "/contact", "/resume"].map((route) => ({
         url: `${siteConfig.url}${route}`,
         lastModified: SITE_LAST_MODIFIED,
-        changeFrequency: route === "" ? "weekly" : "monthly",
-        priority: route === "" ? 1 : 0.7,
+        changeFrequency: route === "" ? "weekly" : route === "/gallery" ? "weekly" : "monthly",
+        priority: route === "" ? 1 : route === "/gallery" ? 0.8 : 0.7,
     }));
 
     const workRoutes: MetadataRoute.Sitemap = works
