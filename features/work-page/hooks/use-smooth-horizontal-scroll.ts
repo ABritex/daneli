@@ -4,6 +4,10 @@ import { MQ_DESKTOP_768, MQ_REDUCED_MOTION, mediaMatches } from "@/lib/media";
 
 const MAX_BLUR = 5;
 
+// the scrubber / panel ticks send { left } here instead of writing scrollLeft themselves, so the
+// damped loop below stays the single owner of the scroll position (no fighting, and it glides)
+export const SCROLL_TO_EVENT = "work:scrollto";
+
 type PopUpdater = {
     update: (horizontal: boolean, vw: number, vh: number, reduceMotion: boolean) => void;
 };
@@ -91,6 +95,15 @@ export function useSmoothHorizontalScroll({
             } else if (dy > 0 && el.scrollTop >= max() - 1) overscroll.push(dy * 3);
         };
 
+        const onScrollTo = (e: Event) => {
+            const left = (e as CustomEvent<{ left: number }>).detail.left;
+            if (!isH()) {
+                el.scrollLeft = left; // phones scroll natively, there is no loop to hand over to
+                return;
+            }
+            target = clamp(left, 0, max());
+        };
+
         const onScroll = () => {
             if (!isH()) return;
             if (Math.abs(el.scrollLeft - current) > 1) {
@@ -132,6 +145,7 @@ export function useSmoothHorizontalScroll({
 
         el.addEventListener("wheel", onWheel, { passive: false });
         el.addEventListener("scroll", onScroll, { passive: true });
+        el.addEventListener(SCROLL_TO_EVENT, onScrollTo);
         el.addEventListener("touchstart", onTouchStart, { passive: true });
         el.addEventListener("touchmove", onTouchMove, { passive: true });
         raf = window.requestAnimationFrame(tick);
@@ -139,6 +153,7 @@ export function useSmoothHorizontalScroll({
             mq.removeEventListener("change", onMq);
             el.removeEventListener("wheel", onWheel);
             el.removeEventListener("scroll", onScroll);
+            el.removeEventListener(SCROLL_TO_EVENT, onScrollTo);
             el.removeEventListener("touchstart", onTouchStart);
             el.removeEventListener("touchmove", onTouchMove);
             window.cancelAnimationFrame(raf);

@@ -8,6 +8,7 @@ import { TagList } from "@/components/ui/tag-list";
 import { SpiralLoader } from "./components/spiral-loader";
 import { UrlBar, UrlPanel } from "./components/url-panel";
 import { useOverscrollProgress } from "./hooks/use-overscroll-progress";
+import { ScrollScrubber } from "./components/scroll-scrubber";
 import { usePopOnScroll } from "./hooks/use-pop-on-scroll";
 import { useRevealOnScroll } from "./hooks/use-reveal-on-scroll";
 import { useSmoothHorizontalScroll } from "./hooks/use-smooth-horizontal-scroll";
@@ -301,8 +302,8 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                 )}
             </div>
 
-            {/* floating back button */}
-            <div className="pointer-events-none fixed inset-x-0 bottom-8 z-[80] flex justify-center">
+            {/* floating back button + scroll scrubber */}
+            <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex flex-col items-center gap-2">
                 <button
                     type="button"
                     {...{ [FADE_ATTR]: "" }}
@@ -312,6 +313,9 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                     <span aria-hidden="true">←</span>
                     Back
                 </button>
+                <div className="hidden md:flex">
+                    <ScrollScrubber trackRef={trackRef} />
+                </div>
             </div>
         </main>
     );
