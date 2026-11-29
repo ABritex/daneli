@@ -20,12 +20,8 @@ export default async function GalleryPage() {
                 {sections.length === 0 ? (
                     <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
                         <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/55">Gallery</p>
-                        <h1 className="mt-4 font-monument text-[clamp(2rem,6vw,4.5rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] text-foreground">
-                            Nothing here yet
-                        </h1>
-                        <p className="mt-4 max-w-md text-sm leading-relaxed text-foreground/60">
-                            Gallery sections and items will appear here once they’re added in the admin.
-                        </p>
+                        <h1 className="mt-4 font-monument text-[clamp(2rem,6vw,4.5rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] text-foreground">Nothing here yet</h1>
+                        <p className="mt-4 max-w-md text-sm leading-relaxed text-foreground/60">Gallery sections and items will appear here once they’re added in the admin.</p>
                     </div>
                 ) : (
                     <>
@@ -34,9 +30,7 @@ export default async function GalleryPage() {
                         </div>
                         {sections.map((section) => (
                             <section key={section.id} className="mb-16 last:mb-0">
-                                <h2 className="mb-6 font-monument text-[clamp(1.5rem,4vw,3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.02em]">
-                                    {section.name}
-                                </h2>
+                                <h2 className="mb-6 font-monument text-[clamp(1.5rem,4vw,3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.02em]">{section.name}</h2>
                                 <Masonry
                                     items={section.items.map((r) => ({
                                         id: r.id,

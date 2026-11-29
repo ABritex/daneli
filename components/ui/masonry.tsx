@@ -120,6 +120,11 @@ const PARALLAX = "absolute inset-0 block";
 const IMAGE =
     "pointer-events-none block h-full w-full object-cover opacity-0 select-none [-webkit-user-drag:none] [transition:opacity_0.5s_ease,transform_0.8s_cubic-bezier(0.2,0.8,0.2,1)] data-[loaded]:opacity-100 group-data-[hover=zoom]/masonry:group-hover/item:[transform:scale(1.07)]";
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i;
+const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/;
+function getYouTubeId(url: string): string | null {
+    const m = url.match(YT_RE);
+    return m ? m[1] : null;
+}
 const CAPTION =
     "pointer-events-none absolute right-0 bottom-0 left-0 flex flex-col gap-0.5 bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,0.02)_15%,rgba(0,0,0,0.08)_30%,rgba(0,0,0,0.18)_45%,rgba(0,0,0,0.3)_60%,rgba(0,0,0,0.42)_75%,rgba(0,0,0,0.5)_88%,rgba(0,0,0,0.54)_100%)] px-3.5 pt-10 pb-3 text-white [transition:opacity_0.35s_ease,transform_0.5s_cubic-bezier(0.2,0.8,0.2,1)] data-[mode=hover]:[transform:translateY(6px)] data-[mode=hover]:opacity-0 data-[mode=hover]:group-hover/item:[transform:none] data-[mode=hover]:group-hover/item:opacity-100 data-[mode=hover]:group-focus-visible/card:[transform:none] data-[mode=hover]:group-focus-visible/card:opacity-100";
 const TITLE = "text-sm leading-[1.3] font-semibold tracking-[-0.01em]";
@@ -332,8 +337,13 @@ const Masonry = ({
         }, 2500);
         missing.forEach((item) => {
             const src = item.video || item.img;
-            const isVideo = !!item.video || VIDEO_EXT.test(src);
-            if (isVideo) {
+            const ytId = getYouTubeId(src);
+            if (ytId) {
+                setMeasured((current) => ({ ...current, [keyOf(item)]: 9 / 16 }));
+                return;
+            }
+            const isVideoFile = !!item.video || VIDEO_EXT.test(src);
+            if (isVideoFile) {
                 const vid = document.createElement("video");
                 vid.muted = true;
                 vid.playsInline = true;
@@ -993,8 +1003,23 @@ const Masonry = ({
                         <span className={PARALLAX} data-parallax="">
                             {(() => {
                                 const src = item.video || item.img;
-                                const isVideo = !!item.video || VIDEO_EXT.test(src);
-                                return isVideo ? (
+                                const ytId = getYouTubeId(src);
+                                const isVideoFile = !!item.video || VIDEO_EXT.test(src);
+                                if (ytId) {
+                                    return (
+                                        <iframe
+                                            className={IMAGE}
+                                            src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`}
+                                            title={item.title || item.alt || "YouTube video"}
+                                            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                            allowFullScreen
+                                            style={{ border: 0 }}
+                                            data-loaded={loaded.current.has(id) ? "" : undefined}
+                                            onLoad={() => markLoaded(id)}
+                                        />
+                                    );
+                                }
+                                return isVideoFile ? (
                                     <video
                                         className={IMAGE}
                                         src={src}
@@ -1087,8 +1112,12 @@ const Masonry = ({
                     <div className={MEDIA}>
                         {(() => {
                             const src = ghost.item.video || ghost.item.img;
-                            const isVideo = !!ghost.item.video || VIDEO_EXT.test(src);
-                            return isVideo ? (
+                            const ytId = getYouTubeId(src);
+                            const isVideoFile = !!ghost.item.video || VIDEO_EXT.test(src);
+                            if (ytId) {
+                                return <iframe className={IMAGE} src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`} title="" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ border: 0 }} data-loaded="" />;
+                            }
+                            return isVideoFile ? (
                                 <video className={IMAGE} src={src} autoPlay muted loop playsInline data-loaded="" />
                             ) : (
                                 <img className={IMAGE} src={src} alt="" data-loaded="" draggable={false} />
@@ -1104,8 +1133,22 @@ const Masonry = ({
                         <div className={BOX_BACKDROP} data-box-backdrop="" onClick={closeBox} />
                         {(() => {
                             const src = openItem.video || openItem.img;
-                            const isVideo = !!openItem.video || VIDEO_EXT.test(src);
-                            return isVideo ? (
+                            const ytId = getYouTubeId(src);
+                            const isVideoFile = !!openItem.video || VIDEO_EXT.test(src);
+                            if (ytId) {
+                                return (
+                                    <iframe
+                                        className={BOX_IMAGE}
+                                        data-box-image=""
+                                        src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1&autoplay=1`}
+                                        title={openItem.title || openItem.alt || "YouTube video"}
+                                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                        allowFullScreen
+                                        style={{ width: box.width, height: box.height, left: box.left, top: box.top, borderRadius: 6, border: 0 }}
+                                    />
+                                );
+                            }
+                            return isVideoFile ? (
                                 <video
                                     className={BOX_IMAGE}
                                     data-box-image=""
