@@ -84,13 +84,15 @@ export async function getGallerySections(): Promise<GallerySectionRow[]> {
         "getGallerySections",
         async () => {
             const db = getDb();
-            const sections = await db.select().from(gallerySections).where(eq(gallerySections.published, true)).orderBy(asc(gallerySections.sortOrder));
-            const items = await db.select().from(galleryItems).where(eq(galleryItems.published, true)).orderBy(asc(galleryItems.sortOrder));
+            const [sections, items] = await Promise.all([
+                db.select().from(gallerySections).where(eq(gallerySections.published, true)).orderBy(asc(gallerySections.sortOrder)),
+                db.select().from(galleryItems).where(eq(galleryItems.published, true)).orderBy(asc(galleryItems.sortOrder)),
+            ]);
             const bySection = new Map<string, GalleryItemRow[]>();
             for (const r of items) {
                 const sid = r.sectionId ?? "__none__";
-                if (!bySection.has(sid)) bySection.set(sid, []);
-                bySection.get(sid)!.push({
+                const list = bySection.get(sid) ?? [];
+                list.push({
                     id: r.id,
                     imageUrl: r.imageUrl,
                     title: r.title,
@@ -101,12 +103,15 @@ export async function getGallerySections(): Promise<GallerySectionRow[]> {
                     awardLabel: r.awardLabel || "AWARD WINNING",
                     awardYear: r.awardYear || "",
                 });
+                bySection.set(sid, list);
             }
-            return sections.map((s) => ({
-                id: s.id,
-                name: s.name,
-                items: bySection.get(s.id) ?? [],
-            })).filter((s) => s.items.length > 0 || true); // include empty sections? probably yes
+            return sections
+                .map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    items: bySection.get(s.id) ?? [],
+                }))
+                .filter((s) => s.items.length > 0);
         },
         [],
     );
@@ -298,7 +303,7 @@ export async function getResumeData(): Promise<{
             };
         },
         {
-            // Fallback only on DB error/unavailability (e.g. tables not migrated yet)
+            // fallback only when the db errors out or isn't migrated yet
             experiences: staticExperience.map((e) => ({ role: e.role, company: e.company, period: e.period, description: e.desc })),
             education: [{ degree: staticEducation.degree, school: staticEducation.school, period: staticEducation.period, description: staticEducation.desc }],
             skills: staticSkills.map((s) => ({ category: s.cat, items: s.items })),

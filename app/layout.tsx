@@ -4,7 +4,7 @@ import "./globals.css";
 import { WorkTransitionProvider } from "@/features/works";
 import { ConsoleEasterEgg, GrainOverlay, IntroSequence, Loader, SiteHeader, SmoothScroll, SpaceBackground } from "@/components/site";
 import { JsonLd } from "@/components/seo/json-ld";
-import { siteConfig } from "@/lib/site";
+import { absoluteUrl, siteConfig } from "@/lib/site";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -67,25 +67,76 @@ export const metadata: Metadata = {
     },
 };
 
-const BOOT = `(function(){var d=document.documentElement;var isHome=location.pathname==="/";d.dataset.loader=isHome?"playing":"skip";if(!isHome){d.dataset.intro="color";d.style.setProperty("--intro-hold","0ms");d.style.setProperty("--intro-shift","0ms");}try{history.scrollRestoration="manual"}catch(e){}try{if(location.hash){history.replaceState(null,"",location.pathname+location.search)}}catch(e){}try{window.scrollTo(0,0)}catch(e){}window.addEventListener("beforeunload",function(){try{window.scrollTo(0,0)}catch(e){}})})();`;
+const BOOT = `(function(){
+  try {
+    var d = document.documentElement;
+    var isHome = location.pathname === "/";
+    d.dataset.loader = isHome ? "playing" : "skip";
+    if (!isHome) {
+      d.dataset.intro = "color";
+      d.style.setProperty("--intro-hold", "0ms");
+      d.style.setProperty("--intro-shift", "0ms");
+    }
+    try { history.scrollRestoration = "manual"; } catch(e) {}
+    try { if (location.hash) { history.replaceState(null, "", location.pathname + location.search); } } catch(e) {}
+    try { window.scrollTo(0, 0); } catch(e) {}
+    window.addEventListener("beforeunload", function(){ try { window.scrollTo(0, 0); } catch(e) {} });
+    window.addEventListener("pageshow", function(e){
+      if (e.persisted && d.dataset.loader === "playing") {
+        d.dataset.loader = "done";
+      }
+    });
+    setTimeout(function () {
+      if (d.dataset.loader !== "playing") return;
+      d.dataset.loader = "done";
+      d.dataset.intro = "color";
+      if (document.body) document.body.style.overflow = "";
+      var l = document.getElementById("daneli-loader");
+      if (l) l.style.display = "none";
+    }, 15000);
+  } catch(e) {
+    try { document.documentElement.dataset.loader = "skip"; } catch(_){}
+  }
+})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+    const personId = `${siteConfig.url}/#person`;
+    const websiteId = `${siteConfig.url}/#website`;
+
     const websiteJsonLd = {
         "@context": "https://schema.org",
         "@type": "WebSite",
+        "@id": websiteId,
         name: siteConfig.name,
+        alternateName: "DanEli",
         url: siteConfig.url,
         description: siteConfig.description,
+        inLanguage: "en",
+        publisher: { "@id": personId },
     };
 
     const personJsonLd = {
         "@context": "https://schema.org",
         "@type": "Person",
+        "@id": personId,
         name: siteConfig.creator,
         alternateName: ["Elijah Reyes", "Elijah Daniel", "Daniel Reyes", "Daniel Eli Reyes", "DanEli"],
         url: siteConfig.url,
+        image: absoluteUrl(siteConfig.ogImage),
         email: siteConfig.email,
         jobTitle: "Creative Director & Visual Designer",
+        description: "Creative generalist working across cinematography, 3D motion, VFX, and visual storytelling.",
+        knowsAbout: ["Cinematography", "3D motion", "VFX", "Visual design", "Creative direction"],
+    };
+
+    const profileJsonLd = {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "@id": `${siteConfig.url}/#profile`,
+        url: siteConfig.url,
+        name: `${siteConfig.creator} — Portfolio`,
+        mainEntity: { "@id": personId },
+        isPartOf: { "@id": websiteId },
     };
 
     return (
@@ -105,7 +156,7 @@ gtag('js', new Date());`,
                 <noscript>
                     <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PL7HWSM9" height="0" width="0" style={{ display: "none", visibility: "hidden" }} />
                 </noscript>
-                <JsonLd data={[websiteJsonLd, personJsonLd]} />
+                <JsonLd data={[websiteJsonLd, personJsonLd, profileJsonLd]} />
                 <ConsoleEasterEgg />
                 <SmoothScroll>
                     <WorkTransitionProvider>

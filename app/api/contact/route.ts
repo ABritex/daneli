@@ -1,44 +1,50 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
-const rateLimitMap = new Map<string, number[]>();
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX = 5;
-
-function getClientIp(req: Request) {
-    const xff = req.headers.get("x-forwarded-for");
-    if (xff) return xff.split(",")[0].trim();
-    return req.headers.get("x-real-ip") || "unknown";
-}
-
-function isRateLimited(ip: string) {
-    const now = Date.now();
-    const times = (rateLimitMap.get(ip) || []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-    times.push(now);
-    rateLimitMap.set(ip, times);
-    return times.length > RATE_LIMIT_MAX;
-}
+const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
+const MAX_BODY = 20_000;
+const MAX_LEN = { name: 80, email: 254, message: 5000 };
 
 export async function POST(req: Request) {
     try {
-        const ip = getClientIp(req);
-        if (isRateLimited(ip)) {
-            return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+        const limit = limiter.check(clientIp(req));
+        if (!limit.ok) {
+            return NextResponse.json(
+                { error: "Too many requests. Please try again later." },
+                { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+            );
         }
 
-        const body = await req.json().catch(() => null);
-        const name = String(body?.name || "").trim();
-        const email = String(body?.email || "").trim();
-        const message = String(body?.message || "").trim();
-        const website = String(body?.website || "").trim();
-
-        // Honeypot: bots fill this; silently succeed to avoid tipping them off
-        if (website) {
-            return NextResponse.json({ ok: true });
+        const raw = await req.text().catch(() => "");
+        if (raw.length > MAX_BODY) {
+            return NextResponse.json({ error: "Message is too long." }, { status: 413 });
         }
+
+        let parsed: unknown = null;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+        }
+        const body = parsed as Record<string, unknown>;
+
+        const name = typeof body.name === "string" ? body.name.replace(/[\r\n]+/g, " ").trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        const message = typeof body.message === "string" ? body.message.trim() : "";
+        const website = typeof body.website === "string" ? body.website.trim() : "";
+
+        // honeypot: bots fill it so pretend it worked
+        if (website) return NextResponse.json({ ok: true });
 
         if (!name || !email || !message) {
             return NextResponse.json({ error: "Please fill in all fields." }, { status: 400 });
+        }
+        if (name.length > MAX_LEN.name || email.length > MAX_LEN.email || message.length > MAX_LEN.message) {
+            return NextResponse.json({ error: "One of the fields is too long." }, { status: 400 });
         }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
@@ -61,11 +67,14 @@ export async function POST(req: Request) {
             },
         });
 
+        // keep user input out of the header
+        const displayName = name.replace(/["<>]/g, "").trim() || "Website visitor";
+
         await transporter.sendMail({
-            from: `"${name}" <${gmailUser}>`,
+            from: `"${displayName}" <${gmailUser}>`,
             replyTo: email,
             to: toEmail,
-            subject: `Portfolio contact from ${name}`,
+            subject: `Portfolio contact from ${displayName}`,
             text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
             html: `<p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
         });
@@ -78,10 +87,5 @@ export async function POST(req: Request) {
 }
 
 function escapeHtml(str: string) {
-    return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }

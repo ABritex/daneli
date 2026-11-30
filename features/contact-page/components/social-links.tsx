@@ -5,20 +5,11 @@ type Props = {
 };
 
 export function SocialLinks({ socials }: Props) {
-    const items = socials?.length
-        ? socials
-        : [
-              { label: "Instagram", href: "#" },
-              { label: "Twitter / X", href: "#" },
-              { label: "LinkedIn", href: "#" },
-              { label: "GitHub", href: "#" },
-              { label: "Dribbble", href: "#" },
-          ];
     return (
         <div>
             <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Social</p>
             <div className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
-                {items.map((s) => (
+                {socials.map((s) => (
                     <a
                         key={s.label}
                         href={s.href || "#"}

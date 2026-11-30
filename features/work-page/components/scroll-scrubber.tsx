@@ -21,6 +21,7 @@ export function ScrollScrubber({ trackRef }: { trackRef: React.RefObject<HTMLDiv
     const [snaps, setSnaps] = useState<number[]>([]); // scrollLeft that centres each panel
     const snapsRef = useRef<number[]>([]);
     const maxRef = useRef(0);
+    const [maxVal, setMaxVal] = useState(0);
     const idxRef = useRef(-1);
     const dragRef = useRef(false);
     const stretchRef = useRef(1);
@@ -91,6 +92,7 @@ export function ScrollScrubber({ trackRef }: { trackRef: React.RefObject<HTMLDiv
         const measure = () => {
             const max = Math.max(0, el.scrollWidth - el.clientWidth);
             maxRef.current = max;
+            setMaxVal(max);
             const box = el.getBoundingClientRect();
             const raw = Array.from(el.children).map((c) => {
                 const r = (c as HTMLElement).getBoundingClientRect();
@@ -134,11 +136,10 @@ export function ScrollScrubber({ trackRef }: { trackRef: React.RefObject<HTMLDiv
 
     if (snaps.length < 2) return null;
 
-    const max = maxRef.current;
     const leftFromX = (clientX: number) => {
         const r = railRef.current?.getBoundingClientRect();
         if (!r) return 0;
-        return clamp((clientX - r.left) / r.width, 0, 1) * maxRef.current;
+        return clamp((clientX - r.left) / r.width, 0, 1) * maxVal;
     };
 
     const step = (dir: number) => {
@@ -185,7 +186,7 @@ export function ScrollScrubber({ trackRef }: { trackRef: React.RefObject<HTMLDiv
                         aria-label={`Go to panel ${i + 1}`}
                         onClick={() => go(s)}
                         className="absolute top-1/2 flex h-6 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center"
-                        style={{ left: `${max > 0 ? (s / max) * 100 : 0}%` }}
+                        style={{ left: `${maxVal > 0 ? (s / maxVal) * 100 : 0}%` }}
                     >
                         <span className="block w-px bg-foreground/45 transition-all duration-300" style={{ height: 8 }} />
                     </button>
@@ -200,10 +201,10 @@ export function ScrollScrubber({ trackRef }: { trackRef: React.RefObject<HTMLDiv
                     aria-valuemax={100}
                     aria-valuenow={0}
                     onKeyDown={(e) => {
-                        if (e.key === "ArrowRight" || e.key === "ArrowDown") (e.preventDefault(), step(1));
-                        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") (e.preventDefault(), step(-1));
-                        else if (e.key === "Home") (e.preventDefault(), go(0));
-                        else if (e.key === "End") (e.preventDefault(), go(maxRef.current));
+                        if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); step(1); }
+                        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+                        else if (e.key === "Home") { e.preventDefault(); go(0); }
+                        else if (e.key === "End") { e.preventDefault(); go(maxRef.current); }
                     }}
                     className="absolute top-1/2 z-10 h-8 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5a4a]"
                     style={{ left: 0 }}

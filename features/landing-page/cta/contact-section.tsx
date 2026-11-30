@@ -27,7 +27,7 @@ export function ContactSection() {
     );
 
     return (
-        <section id="contact" ref={sectionRef} className="relative isolate flex min-h-screen flex-col overflow-hidden">
+        <section id="contact" ref={sectionRef} className="relative isolate flex min-h-dvh flex-col overflow-hidden">
             {/* soft glow behind the headline */}
             <div
                 aria-hidden="true"

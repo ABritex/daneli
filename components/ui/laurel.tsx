@@ -84,10 +84,12 @@ export function Laurel({ topText, label = "AWARD WINNING", sublabel, year, size 
 
     useEffect(() => {
         let alive = true;
-        if (fits.has(src)) setFit(fits.get(src));
-        else {
+        if (fits.has(src)) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setFit(fits.get(src) ?? null);
+        } else {
             setFit(undefined);
-            measureWreath(src).then((f) => alive && setFit(f));
+            measureWreath(src).then((f) => alive && setFit(f ?? null));
         }
         return () => {
             alive = false;

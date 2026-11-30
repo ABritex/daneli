@@ -82,15 +82,13 @@ export function WorkCard({ work, onOpen }: WorkCardProps) {
                 animated
             />
             <h3 className="mt-2 overflow-hidden py-1">
-                {/* the link is only as wide as the title, so the arrow reacts to the
-            title alone, never to the card or the empty space beside it */}
                 <a href={w.href ?? "#"} className="group/title inline-flex w-fit items-center">
                     <span data-title className={`flex items-start text-2xl font-extrabold tracking-[-0.02em] text-foreground md:text-3xl`}>
                         <span
                             aria-hidden="true"
                             className="inline-block w-0 -translate-x-3 overflow-hidden whitespace-nowrap opacity-0 transition-[width,transform,opacity,margin] duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover/title:mr-3 group-hover/title:w-[1em] group-hover/title:translate-x-0 group-hover/title:opacity-100 group-focus-visible/title:mr-3 group-focus-visible/title:w-[1em] group-focus-visible/title:translate-x-0 group-focus-visible/title:opacity-100"
                         >
-                            →
+                            ←
                         </span>
                         <TextAnimate as="span">{w.name}</TextAnimate>
                     </span>

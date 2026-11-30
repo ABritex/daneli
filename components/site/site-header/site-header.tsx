@@ -23,6 +23,8 @@ const idx = (i: number) => ({ "--i": i }) as React.CSSProperties;
 export function SiteHeader() {
     const pathname = usePathname();
     const menuRef = useRef<HTMLDivElement>(null);
+    const openRef = useRef<HTMLButtonElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const [hidden, setHidden] = useState(false);
     const [open, setOpen] = useState(false);
     const [prevPathname, setPrevPathname] = useState(pathname);
@@ -31,17 +33,16 @@ export function SiteHeader() {
         if (open) setOpen(false);
     }
 
-    /* ---------- intro skip on inner pages (unchanged) ---------- */
+    // skip intro on inner pages
     useEffect(() => {
         if (pathname === "/") return;
         const root = document.documentElement;
-        if (root.dataset.loader === "playing") root.dataset.loader = "skip";
         root.dataset.loader = "skip";
         root.dataset.intro = "color";
         root.style.setProperty("--intro-hold", "0ms");
         root.style.setProperty("--intro-shift", "0ms");
 
-        // nav items sometimes get stuck hidden on SPA nav, so just force them visible
+        // nav items can stay hidden after SPA nav, force them visible
         document.querySelectorAll<HTMLElement>(".nav-item").forEach((el) => {
             el.style.opacity = "1";
             el.style.animation = "none";
@@ -49,19 +50,19 @@ export function SiteHeader() {
         });
     }, [pathname]);
 
-    /* ---------- hide the header over the footer (unchanged) ---------- */
+    // hide header once the footer scrolls under it
     useEffect(() => {
         let cleanupLenis: (() => void) | undefined;
 
         const apply = () => {
-            // only hide if header is actually on top of the footer
-            // skip footers from hidden Activity pages
+            // only when the header actually overlaps the footer
+            // ignore hidden footers from activity pages
             const footer = Array.from(document.querySelectorAll("footer")).find((f) => f.getClientRects().length > 0);
             if (!footer) {
                 setHidden(false);
                 return;
             }
-            const headerBottom = 100; // strip + nav bar (aligned to 100px ruler/grid line)
+            const headerBottom = 100; // header bar bottom, aligned to the 100px grid line
             const { top } = footer.getBoundingClientRect();
             setHidden(top < headerBottom);
         };
@@ -77,7 +78,7 @@ export function SiteHeader() {
 
         attachLenis();
         window.addEventListener("scroll", onScroll, { passive: true });
-        // lenis shows up after mount, so just poll a bit
+        // lenis mounts after us, poll until it shows
         const poll = window.setInterval(() => {
             attachLenis();
             if (cleanupLenis) window.clearInterval(poll);
@@ -85,7 +86,7 @@ export function SiteHeader() {
         const stopPoll = window.setTimeout(() => window.clearInterval(poll), 4000);
 
         apply();
-        // recheck a few times after route change, scroll settles a bit late sometimes
+        // scroll settles late after route changes, recheck a few times
         const settle = [0, 120, 400, 900].map((ms) => window.setTimeout(() => apply(), ms));
 
         return () => {
@@ -97,7 +98,7 @@ export function SiteHeader() {
         };
     }, [pathname]);
 
-    /* ---------- mobile menu ---------- */
+    // mobile menu
     const closeMenu = useCallback(() => {
         setOpen(false);
         const menu = menuRef.current;
@@ -112,21 +113,40 @@ export function SiteHeader() {
         }
     }, []);
 
-    // while open: page behind stops scrolling, Esc closes
+    // open: lock scroll, trap focus, Esc closes
     useEffect(() => {
         if (!open) return;
         getLenis()?.stop();
+        const menu = menuRef.current;
+        const opener = openRef.current;
+        closeRef.current?.focus();
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") closeMenu();
+            if (e.key === "Escape") {
+                closeMenu();
+                return;
+            }
+            if (e.key !== "Tab" || !menu) return;
+            const items = Array.from(menu.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")).filter((el) => el.tabIndex !== -1);
+            if (!items.length) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         };
         window.addEventListener("keydown", onKey);
         return () => {
             window.removeEventListener("keydown", onKey);
             if (document.documentElement.dataset.loader !== "playing") getLenis()?.start();
+            opener?.focus();
         };
     }, [open, closeMenu]);
 
-    /** scroll to a section of the home page; plain scroll if Lenis is missing */
+    /** scroll to a home section, plain scroll if lenis is missing */
     const scrollToSection = (hash: string) => {
         const target = document.querySelector<HTMLElement>(hash);
         if (!target) return;
@@ -140,14 +160,14 @@ export function SiteHeader() {
         const onHome = pathname === "/";
         const hash = href.startsWith("/#") ? href.slice(1) : null;
 
-        /* close first, and give Lenis back right away instead of waiting for the effect cleanup */
+        // close first, hand lenis back now instead of waiting for cleanup
         closeMenu();
         if (document.documentElement.dataset.loader !== "playing") getLenis()?.start();
 
-        /* another page: let Next navigate, the menu also closes on the route change */
+        // other page: let next navigate, route change closes the menu
         if (!onHome) return;
 
-        /* home page: Work / About glide to their section, Home goes back to the top */
+        // home: Work/About glide to the section, Home goes to top
         if (hash || href === "/") {
             e.preventDefault();
             window.setTimeout(() => {
@@ -173,8 +193,9 @@ export function SiteHeader() {
             <div aria-hidden="true" className={`${stripBase} ${hidden ? hiddenClass : "translate-y-0 opacity-100"}`} />
             <div className={`${barBase} ${hidden ? hiddenClass : "translate-y-0 opacity-100"}`}>
                 <div className="relative flex h-full w-full items-center">
-                    {/* mobile: hamburger on the left */}
+                    {/* mobile: hamburger left */}
                     <button
+                        ref={openRef}
                         type="button"
                         aria-label="Open menu"
                         aria-expanded={open}
@@ -212,16 +233,16 @@ export function SiteHeader() {
                         />
                     </Link>
 
-                    {/* desktop: the existing pill */}
+                    {/* desktop nav pill */}
                     <div className="hidden h-full w-full md:block">
                         <Nav />
                     </div>
 
-                    {/* mobile: contact on the right */}
+                    {/* mobile: contact right */}
                     <span style={idx(1)} className="nav-item absolute right-0 top-1/2 inline-flex -translate-y-1/2 md:hidden">
                         <Link
                             href="/contact"
-                            className="rgb-btn relative inline-flex items-center justify-center rounded-[16px] bg-foreground px-5 py-2.5 text-sm font-medium leading-none text-background transition-colors duration-200 hover:bg-foreground/85"
+                            className="rgb-btn relative inline-flex min-h-11 items-center justify-center rounded-[16px] bg-foreground px-5 py-2.5 text-sm font-medium leading-none text-background transition-colors duration-200 hover:bg-foreground/85"
                         >
                             Contact
                         </Link>
@@ -229,7 +250,7 @@ export function SiteHeader() {
                 </div>
             </div>
 
-            {/* ---------- mobile menu: slides down from the top ---------- */}
+            {/* mobile menu, slides down */}
             <div
                 ref={menuRef}
                 id="mobile-menu"
@@ -245,8 +266,8 @@ export function SiteHeader() {
                     pointerEvents: open ? "auto" : "none",
                 }}
             >
-                {/* back button: sits exactly where the hamburger is */}
-                <button type="button" aria-label="Back" onClick={closeMenu} tabIndex={open ? 0 : -1} className="absolute left-6 top-10 inline-flex items-center gap-3">
+                {/* back button sits where the hamburger was */}
+                <button ref={closeRef} type="button" onClick={closeMenu} tabIndex={open ? 0 : -1} className="absolute left-6 top-10 inline-flex min-h-11 items-center gap-3">
                     <span className={circleBtn}>
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]" aria-hidden="true">
                             <path d="M16 10H4M9 5l-5 5 5 5" />

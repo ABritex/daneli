@@ -11,7 +11,8 @@ export async function GET() {
 
 ## Key pages
 - Home: ${siteConfig.url}/
-- Work: ${siteConfig.url}/#work (portfolio work pages under /work/*)
+- Work: ${siteConfig.url}/#work (individual projects under /work/*)
+- Gallery: ${siteConfig.url}/gallery
 - Resume: ${siteConfig.url}/resume
 - Contact: ${siteConfig.url}/contact
 

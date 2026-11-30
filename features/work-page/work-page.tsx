@@ -97,7 +97,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
 
     if (!resolved) {
         return (
-            <main className="min-h-screen p-8 text-foreground" style={{ background: PAGE_BG }}>
+            <main className="min-h-dvh p-8 text-foreground" style={{ background: PAGE_BG }}>
                 <h1 className="font-monument text-4xl font-extrabold uppercase">Project not found</h1>
             </main>
         );
@@ -167,6 +167,8 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                 poster={getWorkPoster(resolved)}
                                 alt={resolved.name}
                                 autoPlay
+                                loading="eager"
+                                fetchPriority="high"
                                 className="absolute inset-0 h-full w-full object-cover"
                             />
                         </div>
@@ -262,7 +264,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                 className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9] overflow-hidden bg-[#111]"
                                 style={{ borderRadius: 6, filter: "blur(var(--mb, 0px))" }}
                             >
-                                <GalleryMedia src={item.url} alt={`${resolved.name} ${i + 1}`} autoPlay />
+                                <GalleryMedia src={item.url} alt={`${resolved.name} ${i + 1}`} autoPlay loading="eager" fetchPriority="low" />
                             </div>
                             {item.caption ? (
                                 <p {...{ [FADE_ATTR]: "" }} className="absolute left-0 top-full mt-2 font-screener text-[10px] uppercase tracking-[0.24em] text-foreground/60">

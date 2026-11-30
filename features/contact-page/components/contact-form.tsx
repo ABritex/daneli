@@ -61,7 +61,9 @@ export function ContactForm({ email }: Props) {
                             type="text"
                             name="name"
                             required
-                            className="mt-3 w-full border-b border-foreground/20 bg-transparent py-3 text-sm text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70"
+                            maxLength={80}
+                            autoComplete="name"
+                            className="mt-3 w-full border-b border-foreground/20 bg-transparent py-3 text-base text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70 md:text-sm"
                             placeholder="Your name"
                         />
                     </label>
@@ -72,7 +74,10 @@ export function ContactForm({ email }: Props) {
                             type="email"
                             name="email"
                             required
-                            className="mt-3 w-full border-b border-foreground/20 bg-transparent py-3 text-sm text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70"
+                            maxLength={254}
+                            autoComplete="email"
+                            inputMode="email"
+                            className="mt-3 w-full border-b border-foreground/20 bg-transparent py-3 text-base text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70 md:text-sm"
                             placeholder={email ? `Reply to ${email}` : "you@example.com"}
                         />
                     </label>
@@ -84,13 +89,16 @@ export function ContactForm({ email }: Props) {
                         name="message"
                         rows={6}
                         required
-                        className="mt-3 w-full resize-none border-b border-foreground/20 bg-transparent py-3 text-sm text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70"
+                        maxLength={5000}
+                        className="mt-3 w-full resize-none border-b border-foreground/20 bg-transparent py-3 text-base text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-foreground/70 md:text-sm"
                         placeholder="Tell me about your project..."
                     />
                 </label>
 
                 {messageText ? (
-                    <p className={`text-sm ${status === "success" ? "text-emerald-400/90" : "text-red-400/90"}`}>{messageText}</p>
+                    <p role="status" aria-live="polite" className={`text-sm ${status === "success" ? "text-emerald-400/90" : "text-red-400/90"}`}>
+                        {messageText}
+                    </p>
                 ) : null}
 
                 <button

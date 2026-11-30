@@ -15,7 +15,7 @@ const PRIMARY = { label: "Contact", href: "/contact" };
 
 const idx = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
-const buttonBase = "inline-flex items-center justify-center rounded-[16px] px-5 py-2.5 text-sm font-medium leading-none transition-colors duration-200";
+const buttonBase = "inline-flex min-h-11 items-center justify-center rounded-[16px] px-5 py-2.5 text-sm font-medium leading-none transition-colors duration-200";
 
 /**
  * Text roll: on hover the label slides up and out, and a copy slides in from below.

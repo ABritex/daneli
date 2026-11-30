@@ -59,7 +59,7 @@ export function ServicesSection() {
     }, [active]);
 
     return (
-        <section id="services" ref={ref} className="relative flex min-h-screen flex-col justify-center overflow-hidden px-6 py-28 md:px-12">
+        <section id="services" ref={ref} className="relative flex min-h-dvh flex-col justify-center overflow-hidden px-6 py-28 md:px-12">
             <ServiceFigure outerRef={outerRef} innerRef={innerRef} />
 
             <div className="relative z-10 mx-auto w-full max-w-7xl">

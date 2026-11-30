@@ -30,7 +30,7 @@ export function ResumePage({ resume }: ResumePageProps) {
     const subtitle = p.title || resume.intro;
 
     return (
-        <main className="min-h-screen bg-background px-6 pt-32 text-foreground md:px-12 md:pt-40 print:pt-8 print:px-8">
+        <main className="min-h-dvh bg-background px-6 pt-32 text-foreground md:px-12 md:pt-40 print:pt-8 print:px-8">
             <div className="mx-auto w-full max-w-7xl">
                 <div className="flex flex-col gap-10 border-b border-foreground/15 pb-16 md:flex-row md:items-start md:justify-between md:pb-20 print:pb-8">
                     <div className="max-w-4xl">

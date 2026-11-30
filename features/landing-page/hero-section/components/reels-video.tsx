@@ -68,7 +68,25 @@ export function ReelsVideo({ frameRef, url }: { frameRef: RefObject<HTMLDivEleme
                         </button>
                     )
                 ) : isDirectVideo ? (
-                    <video className="absolute inset-0 h-full w-full object-cover" src={resolvedUrl} controls playsInline preload="metadata" />
+                    <video
+                        className="absolute inset-0 h-full w-full object-cover"
+                        src={resolvedUrl}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        onLoadedData={() => {
+                            try {
+                                (window as unknown as { __heroReady?: boolean }).__heroReady = true;
+                                window.dispatchEvent(new Event("daneli-hero-ready"));
+                            } catch {}
+                        }}
+                        onError={() => {
+                            try {
+                                (window as unknown as { __heroReady?: boolean }).__heroReady = true;
+                                window.dispatchEvent(new Event("daneli-hero-ready"));
+                            } catch {}
+                        }}
+                    />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center px-6 text-center font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/50">
                         {REELS_VIDEO_PLACEHOLDER}

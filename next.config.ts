@@ -26,8 +26,24 @@ const storagePrefix = (() => {
     return prefix;
 })();
 
+const CSP = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://vercel.live",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://www.googleadservices.com https://*.g.doubleclick.net https://vercel.live",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://vercel.live",
+    "worker-src 'self' blob:",
+    "upgrade-insecure-requests",
+].join("; ");
+
 const nextConfig: NextConfig = {
-    /* config options here */
     cacheComponents: true,
     partialPrefetching: true,
     env: {
@@ -55,14 +71,16 @@ const nextConfig: NextConfig = {
                     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
                     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+                    { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+                    ...(process.env.NODE_ENV === "production" ? [{ key: "Content-Security-Policy", value: CSP }] : []),
                 ],
             },
         ];
     },
     turbopack: {
         rules: {
-            // Tailwind processes global stylesheets. Excluding *.module.css keeps
-            // Turbopack's native CSS-module class-name export intact.
+            // tailwind handles global stylesheets. skip *.module.css so turbopack's
+            // native css-module class names stay intact
             "*.css": {
                 condition: { not: { path: /\.module\.css$/ } },
                 loaders: ["@tailwindcss/turbopack"],

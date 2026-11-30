@@ -16,7 +16,7 @@ type Props = {
 
 export function ContactPage({ contact }: Props) {
     return (
-        <main className="min-h-screen bg-background px-6 pt-32 text-foreground md:px-12 md:pt-40">
+        <main className="min-h-dvh bg-background px-6 pt-32 text-foreground md:px-12 md:pt-40">
             <div className="mx-auto w-full max-w-7xl">
                 <div className="border-b border-foreground/15 pb-16 md:pb-20">
                     <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Contact</p>

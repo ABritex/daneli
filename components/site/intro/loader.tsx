@@ -6,29 +6,27 @@ import { MQ_NARROW_768, mediaMatches } from "@/lib/media";
 import { gsap } from "@/lib/gsap";
 
 /*
- * Landing loader: Lottie intro -> D flies to the logo -> WELCOME flashbang -> ink drop.
+ * landing loader: lottie intro -> D flies to the logo -> WELCOME flash -> ink drop
  *
- *  1. black screen, the white DanEli wordmark sits dead centre and gets painted (daneli-intro.json)
- *  2. "anEli" folds away, only the D + brush is left
- *  3. the D flies to the header logo spot (top-left on desktop) while the screen stays black
- *  4. a white WELCOME snaps in on the black screen, same size and spot as the hero heading
- *  5. an ink drop grows out of the screen centre and reveals the real page; the loader WELCOME fades
- *     while the identical hero WELCOME shows through (the gaussian blur happens in the hero, not here)
- *  6. the real header logo fades in under the D, loader unmounts
+ * 1. black screen, white DanEli wordmark dead centre, gets painted (daneli-intro.json)
+ * 2. "anEli" folds away, only the D + brush left
+ * 3. the D flies to the header logo spot while the screen stays black
+ * 4. white WELCOME snaps in, same size/spot as the hero heading
+ * 5. ink drop grows from the centre and reveals the real page, loader WELCOME fades into the hero one
+ * 6. the real header logo fades in under the D, loader unmounts
  *
- * One Lottie instance only. It is drawn white with mix-blend-mode: difference, so it reads white on the
- * black screen and keeps reading inside the ink hole.
- * The black strokes baked into the file (the "border" around every shape) are stripped before playing.
+ * one lottie instance. drawn white with mix-blend-mode: difference so it reads on black and in the hole.
+ * black stroke layers baked into the file get stripped before playing.
  */
 
 const LOTTIE_URL = "/daneli-intro.json";
 const FPS = 24;
-const END_FRAME = 120; // file runs to 204, but the D is settled by ~112; the rest is a slow zoom
+const END_FRAME = 120; // file runs to 204 but the D settles by ~112, rest is a slow zoom
 const PLAY_SPEED = 1.3; // 1 = as designed
-// Only this part of the 1920x1080 comp is ever drawn (wordmark + brush up to END_FRAME, plus margin).
+// only part of the 1920x1080 comp we draw (wordmark + brush up to END_FRAME, plus margin)
 const CROP = { x: 560, y: 360, w: 680, h: 360 };
 
-// remove every stroke layer from the lottie data (the black 6px outline around each shape)
+// strip every stroke layer from the lottie data (the black 6px outline on each shape)
 const stripStrokes = <T,>(node: T): T => {
     if (Array.isArray(node)) {
         return node.filter((n) => !(n && typeof n === "object" && (n as { ty?: unknown }).ty === "st")).map(stripStrokes) as unknown as T;
@@ -41,43 +39,42 @@ const stripStrokes = <T,>(node: T): T => {
     return node;
 };
 
-// measured from the file (px in the 1920x1080 composition)
-// wordmark at the start: this point is put at the screen centre.
-// It is the middle of the letters "DanEli" (not the brush tip / i-dot), so the word itself sits dead centre.
-// Nudge CENTER_NUDGE if you want it a bit higher / lower / left / right (comp px, + = wordmark moves left/up).
+// measured off the file (px in the 1920x1080 comp)
+// wordmark start point goes at screen centre. it's the middle of "DanEli" (not the brush tip/i-dot)
+// so the word itself sits dead centre. nudge CENTER_NUDGE to move it (comp px, + = wordmark left/up)
 const CENTER_NUDGE = { x: 54, y: 36 };
 const WORD = { cx: 908.5 + CENTER_NUDGE.x, cy: 549.5 + CENTER_NUDGE.y, w: 545 };
-// the D letter alone at END_FRAME (comp px), measured from the lottie. Used to land exactly on the header logo.
+// the D alone at END_FRAME (comp px), measured off the lottie, to land exactly on the header logo
 const LOGO_D = { cx: 992.5, cy: 577.2, h: 191 };
-// the same D letter inside /daneli-word/daneli-logo-d.svg (viewBox 1384.67 x 1664.43)
+// same D inside /daneli-word/daneli-logo-d.svg (viewBox 1384.67 x 1664.43)
 const SVG_LOGO = { w: 1384.67, h: 1664.43, dcx: 969.75, dcy: 1140.85, dh: 1009.9 };
 
 // ink drop (same feel as the old loader)
 const GROW_MS = 1300; // circle: radius 0 -> full screen
 const SNAP_AT_MS = 450; // when the real page starts fading in underneath
 const SOFTNESS = 400; // max edge softness
-const SOFTNESS_RAMP = 220; // radius (px) at which full softness is reached
-const FX_HALO = true; // soft glow along the circle's edge
-const FX_GRAIN = false; // film grain only shows on a light screen (it is multiplied), pointless on black
+const SOFTNESS_RAMP = 220; // radius (px) where full softness kicks in
+const FX_HALO = true; // soft glow on the circle edge
+const FX_GRAIN = false; // grain only shows on a light screen (it's multiplied), pointless on black
 
-// 1) the D flies to the header logo while the screen is still black
+// 1) D flies to the header logo while the screen is still black
 const FLY_DELAY_MS = 150;
 const FLY_MS = 1100;
 
-// 2) white WELCOME: fades in sharp on the black screen, then fades out as the ink reveals the hero word underneath (no blur here, the blur lives in the hero)
-const WORD_GAP_MS = 250; // black beat between the D landing and WELCOME
+// 2) white WELCOME: sharp fade in on black then out as the ink reveals the hero word (blur lives in the hero)
+const WORD_GAP_MS = 250; // black beat between D landing and WELCOME
 const WORD_IN_MS = 450;
 const WELCOME_TEXT = "WELCOME";
-// keep in sync with the <h1> in hero-section.tsx so the loader word sits exactly on the hero word
+// keep in sync with the <h1> in hero-section.tsx so the loader word lands on the hero word
 const WORD_FONT_SIZE = "clamp(2.6rem,14vw,17rem)";
-const WORD_FADE_AT_MS = 600; // after the ink starts (the hole needs a moment to reach the letters)
+const WORD_FADE_AT_MS = 600; // after the ink starts (hole needs a moment to reach the letters)
 const WORD_FADE_MS = 800;
 
-// 3) ink drop starts this long after WELCOME starts snapping in
+// 3) ink starts this long after WELCOME snaps in
 const INK_AFTER_WORD_MS = 700;
 
-const HERO_MAX_WAIT_MS = 12000; // never keep people on the loader longer than this
-const HERO_MAX_WAIT_MS_MOBILE = 6000;
+const HERO_MAX_WAIT_MS = 6000; // never hold people on the loader longer than this
+const HERO_MAX_WAIT_MS_MOBILE = 4000;
 
 const GRAIN_SVG =
     "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
@@ -101,13 +98,12 @@ export function Loader() {
     useEffect(() => {
         const root = document.documentElement;
         try {
-            if (root.dataset.loader === "skip") {
+            if (root.dataset.loader !== "playing") {
                 window.dispatchEvent(new Event("daneli-loader-done"));
                 // eslint-disable-next-line react-hooks/set-state-in-effect
                 setVisible(false);
                 return;
             }
-            root.dataset.loader = "playing";
         } catch {
             // keep loader visible
         }
@@ -134,21 +130,21 @@ export function Loader() {
         const vh = window.innerHeight;
         const narrow = mediaMatches(MQ_NARROW_768);
 
-        // put composition point (px, py) at screen point (sx, sy) at scale s (box is CROP-sized, origin top-left)
+        // place comp point (px, py) at screen (sx, sy) at scale s (box is CROP-sized, top-left origin)
         const placement = (px: number, py: number, sx: number, sy: number, s: number) => ({ x: sx - (px - CROP.x) * s, y: sy - (py - CROP.y) * s, scale: s });
 
-        // wordmark width on screen: ~42% of the viewport on desktop, 70% on phones. Dead centre, and it stays put.
+        // wordmark width: ~42% of viewport on desktop, 70% on phones, dead centre and it stays put
         const s0 = Math.min(vw * (narrow ? 0.7 : 0.42), 640) / WORD.w;
         const start = placement(WORD.cx, WORD.cy, vw / 2, vh / 2, s0);
         gsap.set(box, { transformOrigin: "0 0", opacity: 0, ...start });
         gsap.set(flash, { opacity: 0 });
 
-        // the ink drop grows out of the screen centre: that is where WELCOME is (flash + hero)
+        // ink grows from screen centre, which is where WELCOME is (flash + hero)
         const ox = vw / 2;
         const oy = vh / 2;
         const maxR = Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy));
 
-        // ---- ink drop helpers (cover has a hole cut into it) ---------------
+        // ink drop helpers (cover has a hole cut into it)
         const setMask = (el: HTMLElement, value: string) => {
             el.style.setProperty("mask-image", value);
             el.style.setProperty("-webkit-mask-image", value);
@@ -173,7 +169,7 @@ export function Loader() {
             if (FX_GRAIN) jitterGrain();
         };
 
-        // snap the palette underneath so the real page shows through the hole without a colour blink
+        // snap the palette under the hole so the page shows through without a colour blink
         const snapPalette = (finish: boolean) => {
             try {
                 const prevTransition = root.style.transition;
@@ -191,7 +187,7 @@ export function Loader() {
             } catch {}
         };
 
-        // ---- loading counter ------------------------------------------------
+        // loading counter
         const counter = { v: 0 };
         const setCount = (v: number) => {
             if (countRef.current) countRef.current.textContent = String(Math.round(v)).padStart(2, "0");
@@ -200,16 +196,37 @@ export function Loader() {
         const countTween = gsap.to(counter, { v: 90, duration: END_FRAME / FPS / PLAY_SPEED + 1.2, ease: "power1.out", onUpdate: () => setCount(counter.v) });
         tweens.push(countTween);
 
-        // ---- the hand-off: ink drop + D flies to the header logo ------------
+        // hand-off: ink drop + D flies to header logo
         let logoLink: HTMLElement | null = null;
+        let bailed = false;
         const finish = () => {
+            bailed = true;
             document.body.style.overflow = prevOverflow;
             if (logoLink) {
-                logoLink.style.removeProperty("opacity"); // hand hover:opacity-100 back to the stylesheet
+                logoLink.style.removeProperty("opacity");
                 logoLink.style.removeProperty("animation");
             }
             setVisible(false);
         };
+        const bail = () => {
+            if (bailed) return;
+            bailed = true;
+            tweens.forEach((t) => t.kill());
+            try {
+                snapPalette(true);
+            } catch {}
+            document.body.style.overflow = prevOverflow;
+            if (logoLink) {
+                logoLink.style.removeProperty("opacity");
+                logoLink.style.removeProperty("animation");
+            }
+            window.dispatchEvent(new Event("daneli-loader-done"));
+            setVisible(false);
+        };
+        const onPageShow = (e: PageTransitionEvent) => {
+            if (e.persisted) bail();
+        };
+        window.addEventListener("pageshow", onPageShow);
 
         const play = () => {
             const logoEl = document.querySelector<HTMLElement>('[data-intro-logo], a[aria-label="Home"] > span');
@@ -218,7 +235,7 @@ export function Loader() {
             const hasTarget = !!r && r.width > 0 && !!logoLink;
             if (!hasTarget) console.warn("[loader] header logo not found, the D will just fade out");
 
-            // keep the real logo hidden until the D lands on it (its own navIn animation has a delay)
+            // keep the real logo hidden until the D lands (its navIn has a delay)
             if (hasTarget && logoLink) {
                 logoLink.style.animation = "none";
                 logoLink.style.opacity = "0";
@@ -236,9 +253,9 @@ export function Loader() {
             const inkAt = wordAt + INK_AFTER_WORD_MS / 1000;
             const growS = GROW_MS / 1000;
 
-            // 1) the D flies to the header logo over the black screen
+            // 1) D flies to the header logo over black
             if (hasTarget && r && logoLink) {
-                // line the lottie's D up with the D of the header logo (not the whole brush box)
+                // line the lottie D up with the header logo D (not the whole brush box)
                 const k = r.height / SVG_LOGO.h; // screen px per svg unit
                 const sF = (SVG_LOGO.dh * k) / LOGO_D.h;
                 const target = placement(LOGO_D.cx, LOGO_D.cy, r.left + SVG_LOGO.dcx * k, r.top + SVG_LOGO.dcy * k, sF);
@@ -247,17 +264,17 @@ export function Loader() {
                 tl.to(box, { opacity: 0, duration: 0.4, ease: "power1.out" }, flyAt);
             }
 
-            // 2) white WELCOME fades in, same size as the hero heading (no scale change)
+            // 2) white WELCOME fades in at hero heading size (no scale change)
             tl.fromTo(flash, { opacity: 0 }, { opacity: 1, duration: WORD_IN_MS / 1000, ease: "power2.out" }, wordAt);
 
-            // 3) ink drop from the centre; the loader word fades while the hero word shows through
+            // 3) ink from the centre, loader word fades as the hero word shows through
             tl.to(flash, { opacity: 0, duration: WORD_FADE_MS / 1000, ease: "power1.in" }, inkAt + WORD_FADE_AT_MS / 1000);
             tl.call(() => apply(0), [], inkAt);
             tl.to(ink, { r: maxR, duration: growS, ease: "power2.in", onUpdate: updateInk }, inkAt);
             tl.call(() => snapPalette(false), [], inkAt + SNAP_AT_MS / 1000);
             tl.call(
                 () => {
-                    snapPalette(true); // data-loader = done: grid lines draw, nav pops in
+                    snapPalette(true); // data-loader = done, grid lines draw and nav pops in
                     document.body.style.overflow = prevOverflow;
                     window.dispatchEvent(new Event("daneli-loader-done"));
                     cover.style.display = "none";
@@ -268,7 +285,7 @@ export function Loader() {
                 inkAt + growS,
             );
 
-            // 4) hole reaches the corner: hand the D over to the real header logo
+            // 4) hole hits the corner, hand the D to the real logo
             if (hasTarget && logoLink) {
                 const handAt = inkAt + growS * 0.9;
                 tl.to(logoLink, { opacity: 0.55, duration: 0.25, ease: "none" }, handAt);
@@ -276,7 +293,7 @@ export function Loader() {
             }
         };
 
-        // ---- state machine --------------------------------------------------
+        // state machine
         let animDone = false;
         let forced = false;
         let started = false;
@@ -294,7 +311,12 @@ export function Loader() {
                     ease: "power2.out",
                     onUpdate: () => setCount(counter.v),
                     onComplete: () => {
-                        if (!cancelled) play();
+                        if (cancelled) return;
+                        try {
+                            play();
+                        } catch {
+                            bail();
+                        }
                     },
                 }),
             );
@@ -305,9 +327,11 @@ export function Loader() {
         timers.push(
             window.setTimeout(() => {
                 forced = true;
+                animDone = true;
                 tryStart();
             }, heroMaxWait),
         );
+        timers.push(window.setTimeout(bail, heroMaxWait + 6000));
 
         // ---- start lottie ---------------------------------------------------
         const onFail = () => {
@@ -322,7 +346,7 @@ export function Loader() {
             tryStart();
         };
 
-        // fetch the json and the player in parallel (the file is small, the player is the slow part)
+        // fetch json + player in parallel (file is small, player is the slow part)
         const dataPromise = fetch(LOTTIE_URL).then((res) => (res.ok ? res.json() : Promise.reject(new Error("lottie json"))));
         void Promise.all([import("lottie-web"), dataPromise])
             .then(([{ default: lottie }, animationData]) => {
@@ -347,10 +371,10 @@ export function Loader() {
                     startedAnim = true;
                     gsap.set(box, { opacity: 1 });
                     anim.playSegments([0, END_FRAME], true);
-                    // safety net in case "complete" never fires for a segment
+                    // safety net in case "complete" never fires
                     timers.push(window.setTimeout(onAnimationDone, (END_FRAME / FPS / PLAY_SPEED) * 1000 + 1500));
                 };
-                // with animationData the DOM can already be built by now, so don't rely on the event alone
+                // with animationData the dom may already be built, don't wait on the event alone
                 if (anim.isLoaded) startAnim();
                 else anim.addEventListener("DOMLoaded", startAnim);
                 anim.addEventListener("complete", onAnimationDone);
@@ -361,6 +385,7 @@ export function Loader() {
         return () => {
             cancelled = true;
             window.removeEventListener("daneli-hero-ready", tryStart);
+            window.removeEventListener("pageshow", onPageShow);
             tweens.forEach((t) => t.kill());
             timers.forEach((t) => window.clearTimeout(t));
             anim?.destroy();
@@ -374,15 +399,15 @@ export function Loader() {
 
     return (
         <div id="daneli-loader" aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 100000, pointerEvents: "none" }}>
-            {/* black screen; the ink drop cuts a hole out of it */}
+            {/* black screen, ink drop cuts a hole in it */}
             <div ref={coverRef} style={{ position: "absolute", inset: 0, background: SCREEN, willChange: "mask-image" }}>
                 {FX_GRAIN && <div ref={grainRef} style={{ position: "absolute", inset: 0, backgroundImage: GRAIN_URL, opacity: 0.22, mixBlendMode: "multiply" }} />}
             </div>
 
-            {/* soft glow along the circle's edge */}
+            {/* soft glow on the circle edge */}
             {FX_HALO && <div ref={haloRef} style={{ position: "absolute", inset: 0, opacity: 0 }} />}
 
-            {/* white WELCOME, centred like the hero heading. sits above the cover, below the D */}
+            {/* white WELCOME centred like the hero heading, above the cover and below the D */}
             <div ref={flashRef} style={{ position: "absolute", inset: 0, opacity: 0, display: "flex", alignItems: "center", justifyContent: "center", willChange: "opacity" }}>
                 <span
                     ref={flashTextRef}
@@ -393,8 +418,8 @@ export function Loader() {
                 </span>
             </div>
 
-            {/* the lottie is drawn white + difference: white on the black screen and inside the hole.
-                Only the CROP region of the comp is drawn; the box is moved / scaled with transforms (all vector). */}
+            {/* lottie drawn white + difference: white on black and inside the hole.
+                only the CROP region is drawn, the box moves/scales with transforms (all vector) */}
             <div ref={boxRef} style={{ position: "absolute", left: 0, top: 0, width: CROP.w, height: CROP.h, opacity: 0, mixBlendMode: "difference", willChange: "transform, opacity" }}>
                 <div ref={lottieRef} style={{ width: "100%", height: "100%" }} />
             </div>

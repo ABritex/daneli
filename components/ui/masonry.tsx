@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs, react-hooks/purity, react-hooks/preserve-manual-memoization */
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -5,6 +6,7 @@ import { createPortal } from "react-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Laurel } from "@/components/ui/laurel";
+import { MediaSkeleton } from "@/components/ui/skeleton";
 
 export interface MasonryItem {
     id: string | number;
@@ -21,7 +23,7 @@ export interface MasonryItem {
     awardSublabel?: string;
     awardLabel?: string;
     awardYear?: string;
-    video?: string; // if set, render as video
+    video?: string; // render as video when set
 }
 
 export interface MasonryProps {
@@ -114,13 +116,13 @@ interface Drag {
 const ROOT = "group/masonry relative w-full";
 const ITEM = "group/item absolute top-0 left-0 will-change-transform data-[dragging]:z-10 data-[hidden]:invisible";
 const CARD =
-    "group/card relative block h-full w-full cursor-pointer rounded-[var(--masonry-radius,12px)] border-0 bg-transparent p-0 text-left text-inherit no-underline outline-none [-webkit-tap-highlight-color:transparent] [font:inherit] [transform:perspective(900px)_rotateX(var(--masonry-tilt-x,0deg))_rotateY(var(--masonry-tilt-y,0deg))_translateY(var(--masonry-lift,0px))_scale(var(--masonry-scale,1))] [transition:transform_0.5s_cubic-bezier(0.2,0.8,0.2,1),box-shadow_0.5s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.35s_ease] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-current group-data-[hover=lift]/masonry:group-hover/item:shadow-[0_22px_40px_-22px_rgba(0,0,0,0.55)] group-data-[hover=lift]/masonry:group-hover/item:[--masonry-lift:-6px] group-data-[hover=lift]/masonry:group-hover/item:[--masonry-scale:1.02] group-data-[hover=tilt]/masonry:[transition:transform_0.25s_cubic-bezier(0.2,0.8,0.2,1),box-shadow_0.5s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.35s_ease] group-data-[hover=tilt]/masonry:group-hover/item:shadow-[0_26px_44px_-24px_rgba(0,0,0,0.55)] group-data-[hover=tilt]/masonry:group-hover/item:[--masonry-scale:1.03] group-data-[dimmed]/item:opacity-35 group-data-[dragging]/item:cursor-grabbing group-data-[dragging]/item:shadow-[0_34px_60px_-26px_rgba(0,0,0,0.6)] group-data-[dragging]/item:[--masonry-scale:1.05]";
+    "group/card relative block h-full w-full cursor-pointer touch-pan-y rounded-[var(--masonry-radius,12px)] border-0 bg-transparent p-0 text-left text-inherit no-underline outline-none [-webkit-tap-highlight-color:transparent] [font:inherit] [transform:perspective(900px)_rotateX(var(--masonry-tilt-x,0deg))_rotateY(var(--masonry-tilt-y,0deg))_translateY(var(--masonry-lift,0px))_scale(var(--masonry-scale,1))] [transition:transform_0.5s_cubic-bezier(0.2,0.8,0.2,1),box-shadow_0.5s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.35s_ease] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-current group-data-[hover=lift]/masonry:group-hover/item:shadow-[0_22px_40px_-22px_rgba(0,0,0,0.55)] group-data-[hover=lift]/masonry:group-hover/item:[--masonry-lift:-6px] group-data-[hover=lift]/masonry:group-hover/item:[--masonry-scale:1.02] group-data-[hover=tilt]/masonry:[transition:transform_0.25s_cubic-bezier(0.2,0.8,0.2,1),box-shadow_0.5s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.35s_ease] group-data-[hover=tilt]/masonry:group-hover/item:shadow-[0_26px_44px_-24px_rgba(0,0,0,0.55)] group-data-[hover=tilt]/masonry:group-hover/item:[--masonry-scale:1.03] group-data-[dimmed]/item:opacity-35 group-data-[dragging]/item:cursor-grabbing group-data-[dragging]/item:shadow-[0_34px_60px_-26px_rgba(0,0,0,0.6)] group-data-[dragging]/item:[--masonry-scale:1.05]";
 const MEDIA = "relative isolate block h-full w-full overflow-hidden rounded-[var(--masonry-radius,12px)] bg-[rgba(127,127,127,0.14)]";
 const PARALLAX = "absolute inset-0 block";
 const IMAGE =
-    "pointer-events-none block h-full w-full object-cover opacity-0 select-none [-webkit-user-drag:none] [transition:opacity_0.5s_ease,transform_0.8s_cubic-bezier(0.2,0.8,0.2,1)] data-[loaded]:opacity-100 group-data-[hover=zoom]/masonry:group-hover/item:[transform:scale(1.07)]";
+    "peer pointer-events-none block h-full w-full object-cover opacity-0 select-none [-webkit-user-drag:none] [transition:opacity_0.5s_ease,transform_0.8s_cubic-bezier(0.2,0.8,0.2,1)] data-[loaded]:opacity-100 group-data-[hover=zoom]/masonry:group-hover/item:[transform:scale(1.07)]";
 const YT_IFRAME =
-    "block h-full w-full select-none";
+    "peer block h-full w-full select-none";
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i;
 const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/;
 function getYouTubeId(url: string): string | null {
@@ -162,11 +164,11 @@ const aspectOf = (item: MasonryItem, measured: Measured) => {
     const height = item.height ?? 0;
     if (width > 0 && height > 0) return height / width;
     if (measured[keyOf(item)]) return measured[keyOf(item)];
+    const src = item.video || item.img;
+    if (getYouTubeId(src)) return 9 / 16;
     if (height > 0) return height / 600;
     return 1;
 };
-
-const needsMeasure = (item: MasonryItem) => !((item.height ?? 0) > 0);
 
 const gridOf = (width: number, columns: "auto" | number, columnWidth: number, gap: number): Grid => {
     const fixed = Number(columns);
@@ -251,7 +253,7 @@ const Masonry = ({
     const nodes = useRef(new Map<string, HTMLDivElement>());
     const springs = useRef(new Map<string, Spring>());
     const loaded = useRef(new Set<string>());
-    const waiting = useRef(new Set<string>());
+    const failures = useRef(new Map<string, number>());
     const pending = useRef(new Set<string>());
     const engine = useRef({ raf: 0, last: 0, flush: 0 });
     const dragRef = useRef<Drag | null>(null);
@@ -264,7 +266,6 @@ const Masonry = ({
     const [width, setWidth] = useState(0);
     const [order, setOrder] = useState<string[] | null>(null);
     const [measured, setMeasured] = useState<Measured>({});
-    const [ready, setReady] = useState(() => !items.some(needsMeasure));
     const [ghosts, setGhosts] = useState<Ghost[]>([]);
     const [openId, setOpenId] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
@@ -302,8 +303,8 @@ const Masonry = ({
     }, [items, order]);
 
     const layout = useMemo(
-        () => (width && ready ? layoutOf(ordered, width, columns, columnWidth, settings.gap, measured) : null),
-        [ordered, width, ready, columns, columnWidth, settings.gap, measured],
+        () => (width ? layoutOf(ordered, width, columns, columnWidth, settings.gap, measured) : null),
+        [ordered, width, columns, columnWidth, settings.gap, measured],
     );
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
@@ -321,58 +322,6 @@ const Masonry = ({
         setWidth(Math.round(root.getBoundingClientRect().width));
         return () => observer.disconnect();
     }, []);
-
-    const itemsRef = useRef(items);
-    itemsRef.current = items;
-    const measuredRef = useRef(measured);
-    measuredRef.current = measured;
-
-    useEffect(() => {
-        const known = measuredRef.current;
-        const missing = itemsRef.current.filter((item) => needsMeasure(item) && !known[keyOf(item)]);
-        if (!missing.length) {
-            setReady(true);
-            return undefined;
-        }
-        let cancelled = false;
-        missing.forEach((item) => {
-            const src = item.video || item.img;
-            const ytId = getYouTubeId(src);
-            if (ytId) {
-                setMeasured((current) => ({ ...current, [keyOf(item)]: 9 / 16 }));
-                return;
-            }
-            const isVideoFile = !!item.video || VIDEO_EXT.test(src);
-            if (isVideoFile) {
-                const vid = document.createElement("video");
-                vid.muted = true;
-                vid.playsInline = true;
-                vid.preload = "metadata";
-                vid.onloadedmetadata = () => {
-                    if (cancelled || !vid.videoWidth) return;
-                    setMeasured((current) => ({ ...current, [keyOf(item)]: vid.videoHeight / vid.videoWidth }));
-                };
-                vid.onerror = () => {};
-                vid.src = src;
-            } else {
-                const image = new Image();
-                image.onload = () => {
-                    if (cancelled || !image.naturalWidth) return;
-                    setMeasured((current) => ({ ...current, [keyOf(item)]: image.naturalHeight / image.naturalWidth }));
-                };
-                image.onerror = () => {};
-                image.src = src;
-            }
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [itemsKey]);
-
-    useEffect(() => {
-        if (ready) return;
-        if (items.every((item) => !needsMeasure(item) || measured[keyOf(item)])) setReady(true);
-    }, [measured, ready, items]);
 
     const reduced = () => typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
@@ -507,18 +456,6 @@ const Masonry = ({
     const requestReveal = (id: string) => {
         const spring = springs.current.get(id);
         if (!spring || spring.shown) return;
-        if (!loaded.current.has(id)) {
-            if (!waiting.current.has(id)) {
-                waiting.current.add(id);
-                setTimeout(() => {
-                    if (!waiting.current.has(id)) return;
-                    loaded.current.add(id);
-                    revealRef.current(id);
-                }, 2500);
-            }
-            return;
-        }
-        waiting.current.delete(id);
         pending.current.add(id);
         if (!engine.current.flush) engine.current.flush = requestAnimationFrame(flushReveals);
     };
@@ -531,7 +468,34 @@ const Masonry = ({
         const node = nodes.current.get(id);
         node?.querySelector("img")?.setAttribute("data-loaded", "");
         node?.querySelector("video")?.setAttribute("data-loaded", "");
-        if (waiting.current.has(id)) requestReveal(id);
+    };
+
+    const noteMediaSize = (id: string, el: HTMLImageElement | HTMLVideoElement) => {
+        const w = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
+        const h = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
+        if (!w || !h) return;
+        const ratio = h / w;
+        setMeasured((current) => (current[id] ? current : { ...current, [id]: ratio }));
+    };
+
+    const onMediaError = (id: string, el: HTMLImageElement | HTMLVideoElement) => {
+        const tries = failures.current.get(id) ?? 0;
+        if (tries < 2) {
+            failures.current.set(id, tries + 1);
+            const orig = el.dataset.orig ?? (el as HTMLImageElement).src ?? el.getAttribute("src") ?? "";
+            el.dataset.orig = orig;
+            const sep = orig.includes("?") ? "&" : "?";
+            window.setTimeout(() => {
+                try {
+                    el.src = orig + sep + "retry=" + (tries + 1);
+                } catch {}
+            }, 700 * (tries + 1));
+            return;
+        }
+        const node = nodes.current.get(id);
+        node?.querySelector("img")?.setAttribute("data-failed", "");
+        node?.querySelector("video")?.setAttribute("data-failed", "");
+        markLoaded(id);
     };
 
     useIsoLayoutEffect(() => {
@@ -629,19 +593,7 @@ const Masonry = ({
         return () => observer.disconnect();
     }, [layout, revealOnScroll]);
 
-    useEffect(() => {
-        const timers: ReturnType<typeof setTimeout>[] = [];
-        waiting.current.forEach((id) => {
-            timers.push(
-                setTimeout(() => {
-                    if (!waiting.current.has(id)) return;
-                    loaded.current.add(id);
-                    revealRef.current(id);
-                }, 2500),
-            );
-        });
-        return () => timers.forEach(clearTimeout);
-    }, [layout]);
+
 
     useEffect(() => {
         ghosts.forEach((ghost) => {
@@ -741,6 +693,8 @@ const Masonry = ({
         window.removeEventListener("pointermove", moveDrag);
         window.removeEventListener("pointerup", finishDrag);
         window.removeEventListener("pointercancel", finishDrag);
+        window.removeEventListener("visibilitychange", finishDrag);
+        window.removeEventListener("blur", finishDrag);
         dragRef.current = null;
         if (!drag?.active) return;
         const spring = springs.current.get(drag.id);
@@ -811,7 +765,7 @@ const Masonry = ({
 
     const startDrag = (event: ReactPointerEvent<HTMLElement>, id: string) => {
         const s = settingsRef.current;
-        if (!s.draggable || event.button !== 0 || event.pointerType === "touch" || openId) return;
+        if (!s.draggable || event.button !== 0 || event.pointerType !== "mouse" || openId) return;
         const root = rootRef.current;
         const spring = springs.current.get(id);
         if (!root || !spring) return;
@@ -829,6 +783,8 @@ const Masonry = ({
         window.addEventListener("pointermove", moveDrag);
         window.addEventListener("pointerup", finishDrag);
         window.addEventListener("pointercancel", finishDrag);
+        window.addEventListener("visibilitychange", finishDrag);
+        window.addEventListener("blur", finishDrag);
     };
 
     const onCardClick = (event: ReactMouseEvent<HTMLElement>, item: MasonryItem, index: number) => {
@@ -973,17 +929,19 @@ const Masonry = ({
     const isOpen = Boolean(openId);
     useEffect(() => {
         if (!isOpen) return undefined;
-        const previous = document.documentElement.style.overflow;
-        document.documentElement.style.overflow = "hidden";
+        const html = document.documentElement;
+        html.style.overflow = "hidden";
         boxRef.current?.querySelector<HTMLElement>("[data-box-close]")?.focus({ preventScroll: true });
         const map = nodes.current;
         return () => {
-            document.documentElement.style.overflow = previous;
+            html.style.removeProperty("overflow");
             map.get(lastShownRef.current ?? "")
                 ?.querySelector<HTMLElement>("[data-card]")
                 ?.focus({ preventScroll: true });
         };
     }, [isOpen]);
+
+    useEffect(() => () => { document.documentElement.style.removeProperty("overflow"); }, []);
 
     useEffect(() => {
         if (!openId) return undefined;
@@ -1028,6 +986,7 @@ const Masonry = ({
                                         return (
                                             <iframe
                                                 className={YT_IFRAME}
+                                                data-loaded=""
                                                 src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1&autoplay=1`}
                                                 title={item.title || item.alt || "YouTube video"}
                                                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -1044,12 +1003,16 @@ const Masonry = ({
                                                 alt={item.alt ?? item.title ?? "YouTube video"}
                                                 draggable={false}
                                                 decoding="async"
+                                                loading={index < 6 ? "eager" : "lazy"}
+                                                fetchPriority={index < 3 ? "high" : "auto"}
+                                                 
                                                 data-loaded={loaded.current.has(id) ? "" : undefined}
                                                 ref={(image) => {
+                                                     
                                                     if (image?.complete && image.naturalWidth && !loaded.current.has(id)) markLoaded(id);
                                                 }}
                                                 onLoad={() => markLoaded(id)}
-                                                onError={() => markLoaded(id)}
+                                                onError={(e) => onMediaError(id, e.currentTarget)}
                                             />
                                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white shadow-lg">
@@ -1067,9 +1030,13 @@ const Masonry = ({
                                         muted
                                         loop
                                         playsInline
+                                         
                                         data-loaded={loaded.current.has(id) ? "" : undefined}
-                                        onLoadedData={() => markLoaded(id)}
-                                        onError={() => markLoaded(id)}
+                                        onLoadedData={(e) => {
+                                            noteMediaSize(id, e.currentTarget);
+                                            markLoaded(id);
+                                        }}
+                                        onError={(e) => onMediaError(id, e.currentTarget)}
                                     />
                                 ) : (
                                     <img
@@ -1078,15 +1045,26 @@ const Masonry = ({
                                         alt={item.alt ?? item.title ?? ""}
                                         draggable={false}
                                         decoding="async"
+                                        loading={index < 6 ? "eager" : "lazy"}
+                                        fetchPriority={index < 3 ? "high" : "auto"}
+                                         
                                         data-loaded={loaded.current.has(id) ? "" : undefined}
                                         ref={(image) => {
-                                            if (image?.complete && image.naturalWidth && !loaded.current.has(id)) markLoaded(id);
+                                             
+                                            if (image?.complete && image.naturalWidth && !loaded.current.has(id)) {
+                                                noteMediaSize(id, image);
+                                                markLoaded(id);
+                                            }
                                         }}
-                                        onLoad={() => markLoaded(id)}
-                                        onError={() => markLoaded(id)}
+                                        onLoad={(e) => {
+                                            noteMediaSize(id, e.currentTarget);
+                                            markLoaded(id);
+                                        }}
+                                        onError={(e) => onMediaError(id, e.currentTarget)}
                                     />
                                 );
                             })()}
+                            <MediaSkeleton />
                         </span>
                         {item.awardWinning && (
                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover/item:opacity-100">

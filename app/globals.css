@@ -90,6 +90,16 @@
     --animate-scroll-wheel: scrollWheel 2s ease-in-out infinite;
     --animate-scroll-v: scrollV 2s ease-in-out infinite;
     --animate-wave: wave 3s ease-in-out infinite;
+    --animate-skeleton-sweep: skeletonSweep 1.8s ease-in-out infinite;
+
+    @keyframes skeletonSweep {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(100%);
+        }
+    }
 
     @keyframes scrollBounce {
         0%,
@@ -217,10 +227,18 @@
 /* paint:  playing -> done   (first visit)                             */
 /*         skip              (repeat visit in the same tab)            */
 /* ------------------------------------------------------------------ */
-html[data-loader="playing"] {
+@keyframes loaderFailsafe {
+    to {
+        overflow: visible;
+        touch-action: auto;
+        overscroll-behavior: auto;
+    }
+}
+html[data-loader="playing"]:has(#daneli-loader) {
     overflow: hidden;
     overscroll-behavior: none;
     touch-action: none;
+    animation: loaderFailsafe 0s linear 8s forwards;
 }
 html[data-loader="skip"] #daneli-loader {
     display: none;

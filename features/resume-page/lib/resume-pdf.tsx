@@ -1,7 +1,7 @@
 import type { ResumeActivity, ResumeCertificate, ResumeEducation, ResumeExperience, ResumeProfile, ResumeProject, ResumeSkillGroup } from "@/lib/db-content";
 import { groupByPeriod } from "@/lib/resume-group";
 
-// everything the PDF needs. the page's `resume` prop already satisfies this (extra fields are fine)
+// everything the pdf needs, the page's `resume` prop already fits (extra fields ok)
 export type ResumeData = {
     profile: ResumeProfile;
     experiences: ResumeExperience[];
@@ -12,62 +12,6 @@ export type ResumeData = {
     activities: ResumeActivity[];
 };
 
-// react-pdf only reads jpg/png, and the admin photo can be webp/avif (or on another origin).
-// draw it to a canvas and hand back a jpeg data url; null means "skip the photo"
-async function fetchPhotoBlob(url: string): Promise<Blob> {
-    // 1) direct. works for same-origin and for hosts that send CORS headers
-    try {
-        const res = await fetch(url);
-        if (res.ok) return await res.blob();
-    } catch {
-        // CORS or network error: fall through to the proxy
-    }
-    // 2) same-origin proxy. this is what saves you when the image host has no CORS headers
-    const res = await fetch(`/api/resume-photo?url=${encodeURIComponent(url)}`);
-    if (!res.ok) throw new Error(`photo proxy ${res.status}`);
-    return await res.blob();
-}
-
-async function decodeToCanvas(blob: Blob): Promise<{ source: CanvasImageSource; width: number; height: number }> {
-    try {
-        const bmp = await createImageBitmap(blob);
-        return { source: bmp, width: bmp.width, height: bmp.height };
-    } catch {
-        // some browsers can't createImageBitmap every format (avif, svg): decode via <img> instead
-        const objUrl = URL.createObjectURL(blob);
-        try {
-            const img = new window.Image();
-            img.decoding = "async";
-            img.src = objUrl;
-            await img.decode();
-            return { source: img, width: img.naturalWidth, height: img.naturalHeight };
-        } finally {
-            setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
-        }
-    }
-}
-
-async function photoToDataUrl(url: string): Promise<string | null> {
-    try {
-        const blob = await fetchPhotoBlob(url);
-        const { source, width, height } = await decodeToCanvas(blob);
-        if (!width || !height) throw new Error("photo has no size");
-        const scale = Math.min(1, 600 / Math.max(width, height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("no 2d context");
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL("image/jpeg", 0.9);
-    } catch (err) {
-        console.warn("[resume] photo skipped:", url, err);
-        return null;
-    }
-}
-
 const isHttp = (u: string) => /^https?:\/\//i.test(u.trim());
 const isEmail = (e: string) => /^\S+@\S+\.\S+$/.test(e.trim());
 
@@ -77,12 +21,11 @@ const lines = (text: string) =>
         .map((l) => l.trim())
         .filter(Boolean);
 
-// projects and activities share one section, so they get one list shape
+// projects and activities share a section so they get one list shape
 type ProjectActivityItem = { kind: "project"; period?: string; data: ResumeProject } | { kind: "activity"; period?: string; data: ResumeActivity };
 
-// builds the <Document>. layout copies the resume page: US Letter, 1in side margins,
-// photo + name block, ruled section headings, year in a left column (one per year group),
-// every entry of that year stacked on the right
+// builds the <Document>, mirrors the resume page: US Letter, 1in side margins,
+// photo + name block, ruled headings, year column left and that year's entries right
 export async function createResumeElement(resume: ResumeData, photo: string | null = null) {
     const { Document, Page, Text, View, Image, Link, StyleSheet, Font } = await import("@react-pdf/renderer");
     Font.registerHyphenationCallback((word) => [word]); // no mid-word breaks in justified bullets
@@ -91,7 +34,7 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
     const s = StyleSheet.create({
         page: { paddingTop: 72, paddingBottom: 60, paddingHorizontal: 72, fontFamily: "Helvetica", fontSize: 10.5, lineHeight: 1.25, color: "#000" },
 
-        // header: photo left, name + contacts right, rule underneath
+        // header: photo left, name + contacts right, rule under
         header: { flexDirection: "row", alignItems: "center", paddingBottom: 30, borderBottomWidth: 1, borderBottomColor: "#000" },
         photo: { width: 100, height: 92, objectFit: "contain", marginLeft: 6, marginRight: 14 },
         headerText: { flex: 1, paddingLeft: 6 },
@@ -100,12 +43,12 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         contact: { fontSize: 8, lineHeight: 1.2, marginTop: 1.5 },
         link: { color: "#0000ee", textDecoration: "underline" },
 
-        // section heading with full-width rule
+        // section heading + full-width rule
         h2Wrap: { marginTop: 22, borderBottomWidth: 1, borderBottomColor: "#000", paddingBottom: 1, marginBottom: 6 },
         h2: { fontFamily: "Helvetica-Bold", fontSize: 12 },
         about: { fontSize: 10.5 },
 
-        // year group: period column + stacked items column
+        // year group: period left, items stacked right
         entry: { flexDirection: "row", marginTop: 10 },
         period: { width: 113, paddingLeft: 5, fontFamily: "Helvetica-Bold", fontSize: 10.5 },
         body: { flex: 1, paddingRight: 4 },
@@ -140,7 +83,7 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         </>
     );
 
-    // heading + rule, kept together with the first entry below it
+    // heading + rule stay with the first entry below
     const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
         <View>
             <View style={s.h2Wrap} minPresenceAhead={70}>
@@ -150,8 +93,8 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         </View>
     );
 
-    // one row per period. every item sharing that period is stacked in the right column,
-    // in admin order. each item is unbreakable, the group itself can split across pages
+    // one row per period, items with the same period stack right in admin order.
+    // each item is unbreakable, the group can split across pages
     const Grouped = <T extends { period?: string | null }>({ items, render }: { items: T[]; render: (x: T) => React.ReactNode }) => (
         <>
             {groupByPeriod(items).map((g) => (
@@ -326,7 +269,3 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
     );
 }
 
-export async function buildResumePdf(resume: ResumeData): Promise<Blob> {
-    const [{ pdf }, photo] = await Promise.all([import("@react-pdf/renderer"), resume.profile.photoUrl ? photoToDataUrl(resume.profile.photoUrl) : Promise.resolve(null)]);
-    return pdf(await createResumeElement(resume, photo)).toBlob();
-}
