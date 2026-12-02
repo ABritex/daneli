@@ -66,10 +66,10 @@ export async function createResumeElement(resume: ResumeData, photo: string | nu
         skillGroup: { marginTop: 8, paddingLeft: 6 },
         skillHead: { flexDirection: "row", alignItems: "center" },
         square: { width: 4, height: 4, backgroundColor: "#000", marginRight: 8, marginLeft: 1 },
-        skillName: { fontFamily: "Helvetica-Bold", fontSize: 10 },
+        skillName: { fontFamily: "Helvetica-Bold", fontSize: 10.5 },
         skillItem: { flexDirection: "row", marginLeft: 22, marginTop: 3 },
         circle: { width: 14, fontSize: 10 },
-        skillText: { flex: 1, fontSize: 10 },
+        skillText: { flex: 1, fontSize: 10, fontFamily: "Helvetica-Bold" },
     });
 
     const Bullets = ({ text }: { text: string }) => (
