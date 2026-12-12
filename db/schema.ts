@@ -87,6 +87,8 @@ export const works = pgTable("works", {
     liveUrlCaption: text("live_url_caption").default("").notNull(),
     gallery: text("gallery").array().default([]).notNull(),
     galleryItems: jsonb("gallery_items").$type<{ url: string; caption: string }[]>().default([]).notNull(),
+    ownership: text("ownership").default("personal").notNull(),
+    licenseNote: text("license_note").default("").notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     published: boolean("published").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

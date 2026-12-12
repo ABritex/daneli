@@ -5,6 +5,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { GalleryMedia } from "./components/gallery-media";
 import { getWorkPoster, getWorkSlug, getWorkVideo, proxyWork, works as staticWorks, useWorkTransition, PAGE_BG, FADE_ATTR, type Work } from "@/features/works";
 import { TagList } from "@/components/ui/tag-list";
+import { workRights } from "@/lib/licensing";
 import { SpiralLoader } from "./components/spiral-loader";
 import { UrlBar, UrlPanel } from "./components/url-panel";
 import { useOverscrollProgress } from "./hooks/use-overscroll-progress";
@@ -152,6 +153,10 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                             </p>
                         </div>
                     </div>
+
+                    <p {...{ [FADE_ATTR]: "" }} className="mt-8 max-w-[26rem] border-t border-foreground/10 pt-4 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
+                        {workRights.notice(resolved.year, resolved.ownership, resolved.licenseNote)}
+                    </p>
                 </section>
 
                 {/* cover panel */}

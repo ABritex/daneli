@@ -5,6 +5,7 @@ import { ART, ART_MOBILE } from "@/features/landing-page/hero-section/config/art
 import { EDUCATION as staticEducation, EXPERIENCE as staticExperience, SKILLS as staticSkills } from "@/features/resume-page/config/resume-data";
 import { siteConfig } from "@/lib/site";
 import { proxyMedia, works as staticWorks, type Work } from "@/features/works/data";
+import { isWorkOwnership } from "@/lib/licensing";
 
 
 function toWork(row: typeof worksTable.$inferSelect): Work {
@@ -27,6 +28,8 @@ function toWork(row: typeof worksTable.$inferSelect): Work {
             Array.isArray(row.galleryItems) && row.galleryItems.length
                 ? row.galleryItems.map((item) => ({ url: String(item.url ?? ""), caption: String(item.caption ?? "") })).filter((item) => item.url)
                 : (row.gallery ?? []).map((url) => ({ url, caption: "" })),
+        ownership: isWorkOwnership(row.ownership) ? row.ownership : "personal",
+        licenseNote: row.licenseNote,
     };
 }
 

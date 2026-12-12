@@ -1,5 +1,6 @@
 import Masonry from "@/components/ui/masonry";
 import type { GallerySectionRow } from "@/lib/db-content";
+import { workRights } from "@/lib/licensing";
 
 type GalleryPageProps = {
     sections: GallerySectionRow[];
@@ -43,6 +44,9 @@ export function GalleryPage({ sections }: GalleryPageProps) {
                                 />
                             </section>
                         ))}
+                        <p className="mt-4 border-t border-foreground/10 pt-6 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
+                            {workRights.collectionNotice()}
+                        </p>
                     </>
                 )}
             </div>

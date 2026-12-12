@@ -1,3 +1,5 @@
+import type { WorkOwnership } from "@/lib/licensing";
+
 export const FALLBACK_VIDEO = "/media-placeholder.svg";
 
 export const MEDIA_PROXY_PREFIX = "/media/";
@@ -32,6 +34,8 @@ export type Work = {
     client: string;
     role: string;
     gallery: GalleryItem[];
+    ownership?: WorkOwnership;
+    licenseNote?: string;
 };
 
 export const works: Work[] = [];

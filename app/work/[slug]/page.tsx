@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getWorkSlug, proxyMedia } from "@/features/works";
 import { WorkPage } from "@/features/work-page";
 import { getWorkBySlug, getWorks } from "@/lib/db-content";
+import { workRights } from "@/lib/licensing";
 import { createPageMetadata, siteConfig } from "@/lib/site";
 
 // needs the param resolved before nav finishes for the morph
@@ -54,6 +55,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             "@type": "Person",
             name: siteConfig.creator,
         },
+        copyrightHolder: {
+            "@type": work.ownership === "client" ? "Organization" : "Person",
+            name: work.ownership === "client" && work.client ? work.client : workRights.holder,
+        },
+        copyrightNotice: workRights.notice(work.year, work.ownership, work.licenseNote),
     };
 
     return (
