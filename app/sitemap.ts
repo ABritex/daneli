@@ -1,26 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getWorks } from "@/lib/db-content";
-import { siteConfig } from "@/lib/site";
-
-const SITE_LAST_MODIFIED = new Date("2026-11-26");
+import { absoluteUrl } from "@/lib/site";
+import { getWorkSlug } from "@/features/works/data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const works = await getWorks();
-    const staticRoutes: MetadataRoute.Sitemap = ["", "/gallery", "/contact", "/resume"].map((route) => ({
-        url: `${siteConfig.url}${route}`,
-        lastModified: SITE_LAST_MODIFIED,
-        changeFrequency: route === "" ? "weekly" : route === "/gallery" ? "weekly" : "monthly",
-        priority: route === "" ? 1 : route === "/gallery" ? 0.8 : 0.7,
-    }));
+    const pages = ["/", "/gallery", "/contact", "/resume"].map((path) => ({ url: absoluteUrl(path) }));
+    const projects = works.flatMap((work) => {
+        const slug = getWorkSlug(work);
+        return slug ? [{ url: absoluteUrl(`/work/${slug}`), lastModified: work.updatedAt }] : [];
+    });
 
-    const workRoutes: MetadataRoute.Sitemap = works
-        .filter((work) => work.href?.startsWith("/work/"))
-        .map((work) => ({
-            url: `${siteConfig.url}${work.href}`,
-            lastModified: SITE_LAST_MODIFIED,
-            changeFrequency: "monthly",
-            priority: 0.8,
-        }));
-
-    return [...staticRoutes, ...workRoutes];
+    return [...pages, ...projects];
 }

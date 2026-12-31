@@ -240,6 +240,7 @@ html[data-loader="playing"]:has(#daneli-loader) {
     touch-action: none;
     animation: loaderFailsafe 0s linear 8s forwards;
 }
+html:not([data-loader]) #daneli-loader,
 html[data-loader="skip"] #daneli-loader {
     display: none;
 }
@@ -480,7 +481,8 @@ html[data-loader="skip"] .line-y {
 html[data-loader="playing"] .nav-item {
     opacity: 0;
 }
-html[data-loader="done"] .nav-item,
+/* The flying D hands off directly to the logo. Only the other items need navIn. */
+html[data-loader="done"] .nav-item:not([data-intro-logo]),
 html[data-loader="skip"] .nav-item {
     animation: navIn 600ms ease-out calc(var(--intro-hold) + var(--i, 0) * 40ms) backwards;
 }
@@ -737,5 +739,32 @@ html[data-loader="skip"] .nav-item {
     .reels-track,
     .reels-dot {
         animation: none;
+    }
+}
+
+@media (scripting: none) {
+    [data-hero-stage],
+    #about {
+        height: auto !important;
+    }
+
+    #about [data-stage] {
+        opacity: 1;
+        height: auto;
+    }
+
+    #about [data-word-wrap],
+    #about [data-image-wrap],
+    .reels-overlay {
+        display: none;
+    }
+
+    #about [data-copy] {
+        position: static;
+        padding-block: 4rem;
+    }
+
+    #work [data-head] [data-word] {
+        filter: none !important;
     }
 }

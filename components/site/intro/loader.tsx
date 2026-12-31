@@ -44,10 +44,9 @@ const stripStrokes = <T,>(node: T): T => {
 // so the word itself sits dead centre. nudge CENTER_NUDGE to move it (comp px, + = wordmark left/up)
 const CENTER_NUDGE = { x: 54, y: 36 };
 const WORD = { cx: 908.5 + CENTER_NUDGE.x, cy: 549.5 + CENTER_NUDGE.y, w: 545 };
-// the D alone at END_FRAME (comp px), measured off the lottie, to land exactly on the header logo
-const LOGO_D = { cx: 992.5, cy: 577.2, h: 191 };
-// same D inside /daneli-word/daneli-logo-d.svg (viewBox 1384.67 x 1664.43)
-const SVG_LOGO = { w: 1384.67, h: 1664.43, dcx: 969.75, dcy: 1140.85, dh: 1009.9 };
+// Bounds of the D and brush at END_FRAME in the Lottie composition.
+// The navbar mask (daneli_logo.svg) contains the same artwork, centered with contain.
+const LOGO_D = { cx: 932, cy: 538, w: 278, h: 276 };
 
 // ink drop (same feel as the old loader)
 const GROW_MS = 1300; // circle: radius 0 -> full screen
@@ -179,6 +178,7 @@ export function Loader() {
                 root.dataset.intro = "color";
                 if (finish) {
                     root.dataset.loader = "done";
+                    delete root.dataset.introPlaying;
                     root.style.removeProperty("--background");
                     root.style.removeProperty("--foreground");
                 }
@@ -190,7 +190,8 @@ export function Loader() {
         // loading counter
         const counter = { v: 0 };
         const setCount = (v: number) => {
-            if (countRef.current) countRef.current.textContent = String(Math.round(v)).padStart(2, "0");
+            const text = String(Math.round(v)).padStart(2, "0");
+            if (countRef.current && countRef.current.textContent !== text) countRef.current.textContent = text;
         };
         setCount(0);
         const countTween = gsap.to(counter, { v: 90, duration: END_FRAME / FPS / PLAY_SPEED + 1.2, ease: "power1.out", onUpdate: () => setCount(counter.v) });
@@ -229,10 +230,9 @@ export function Loader() {
         window.addEventListener("pageshow", onPageShow);
 
         const play = () => {
-            const logoEl = document.querySelector<HTMLElement>('[data-intro-logo], a[aria-label="Home"] > span');
-            logoLink = logoEl?.closest<HTMLElement>("a") ?? null;
-            const r = logoEl?.getBoundingClientRect();
-            const hasTarget = !!r && r.width > 0 && !!logoLink;
+            logoLink = document.querySelector<HTMLElement>("[data-intro-logo]");
+            const r = logoLink?.getBoundingClientRect();
+            const hasTarget = !!r && r.width > 0 && r.height > 0;
             if (!hasTarget) console.warn("[loader] header logo not found, the D will just fade out");
 
             // keep the real logo hidden until the D lands (its navIn has a delay)
@@ -255,10 +255,8 @@ export function Loader() {
 
             // 1) D flies to the header logo over black
             if (hasTarget && r && logoLink) {
-                // line the lottie D up with the header logo D (not the whole brush box)
-                const k = r.height / SVG_LOGO.h; // screen px per svg unit
-                const sF = (SVG_LOGO.dh * k) / LOGO_D.h;
-                const target = placement(LOGO_D.cx, LOGO_D.cy, r.left + SVG_LOGO.dcx * k, r.top + SVG_LOGO.dcy * k, sF);
+                const scale = Math.min(r.width / LOGO_D.w, r.height / LOGO_D.h);
+                const target = placement(LOGO_D.cx, LOGO_D.cy, r.left + r.width / 2, r.top + r.height / 2, scale);
                 tl.to(box, { ...target, opacity: 0.55, duration: FLY_MS / 1000, ease: "power3.inOut" }, flyAt);
             } else {
                 tl.to(box, { opacity: 0, duration: 0.4, ease: "power1.out" }, flyAt);
@@ -327,6 +325,8 @@ export function Loader() {
         timers.push(
             window.setTimeout(() => {
                 forced = true;
+                // A slow download must not send the unfinished wordmark flying.
+                if (!animDone && anim?.isLoaded) anim.goToAndStop(END_FRAME - 1, true);
                 animDone = true;
                 tryStart();
             }, heroMaxWait),
@@ -334,8 +334,15 @@ export function Loader() {
         timers.push(window.setTimeout(bail, heroMaxWait + 6000));
 
         // ---- start lottie ---------------------------------------------------
+        const notifyPlaying = () => {
+            if (cancelled || bailed) return;
+            // The cached intro can start before the hero has hydrated.
+            root.dataset.introPlaying = "true";
+            window.dispatchEvent(new Event("daneli-intro-playing"));
+        };
         const onFail = () => {
             if (cancelled) return;
+            notifyPlaying();
             forced = true;
             animDone = true;
             tryStart();
@@ -347,16 +354,20 @@ export function Loader() {
         };
 
         // fetch json + player in parallel (file is small, player is the slow part)
-        const dataPromise = fetch(LOTTIE_URL).then((res) => (res.ok ? res.json() : Promise.reject(new Error("lottie json"))));
-        void Promise.all([import("lottie-web"), dataPromise])
-            .then(([{ default: lottie }, animationData]) => {
+        const dataPromise = fetch(LOTTIE_URL)
+            .then((res) => (res.ok ? res.json() : Promise.reject(new Error("lottie json"))))
+            .then(stripStrokes);
+        void Promise.all([import("lottie-web/build/player/lottie_light"), dataPromise])
+            .then(async ([{ default: lottie }, animationData]) => {
+                // Yield between evaluating the player and building the SVG tree.
+                await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
                 if (cancelled) return;
                 anim = lottie.loadAnimation({
                     container: mount,
                     renderer: "svg",
                     loop: false,
                     autoplay: false,
-                    animationData: stripStrokes(animationData),
+                    animationData,
                     rendererSettings: {
                         preserveAspectRatio: "xMidYMid slice",
                         progressiveLoad: false,
@@ -371,6 +382,7 @@ export function Loader() {
                     startedAnim = true;
                     gsap.set(box, { opacity: 1 });
                     anim.playSegments([0, END_FRAME], true);
+                    requestAnimationFrame(notifyPlaying);
                     // safety net in case "complete" never fires
                     timers.push(window.setTimeout(onAnimationDone, (END_FRAME / FPS / PLAY_SPEED) * 1000 + 1500));
                 };
@@ -384,6 +396,7 @@ export function Loader() {
 
         return () => {
             cancelled = true;
+            delete root.dataset.introPlaying;
             window.removeEventListener("daneli-hero-ready", tryStart);
             window.removeEventListener("pageshow", onPageShow);
             tweens.forEach((t) => t.kill());

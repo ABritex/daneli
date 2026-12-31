@@ -16,7 +16,11 @@ type Refs = {
     artMobile: string[];
 };
 
-// Orchestrates hero scene hooks (parity with featured works' useWorkScene).
 export function useHeroScene(refs: Refs) {
     useHeroCanvas(refs);
+}
+
+export function HeroScene(refs: Refs) {
+    useHeroScene(refs);
+    return null;
 }

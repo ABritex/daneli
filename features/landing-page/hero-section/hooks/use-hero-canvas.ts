@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from "react";
 import * as THREE from "three";
-import { createMannequinState, disposeMannequin, updateMannequinOpacity, updateMannequinPose } from "../lib/mannequin";
 
 import {
     ADAPTIVE_DPR,
@@ -116,7 +115,6 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
 
         const textures: THREE.Texture[] = [];
         const spiralCards: SpiralCard[] = [];
-        const mannequinState = createMannequinState();
 
         let wallTilesByItem: WallTile[][] = Array.from({ length: N }, () => []);
         let wallTracks: THREE.Group[] = [];
@@ -144,7 +142,7 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
         let lastCursor = "";
         let spiralIntro = 0; // 0 = hidden/loading, 1 = fully in
         let spiralIntroStart = -1;
-        let assetsReady = false; /* gltf + textures decoded, uploaded to the GPU and shaders compiled */
+        let assetsReady = false;
 
         let morphLock: Array<WallTile | null> | null = null;
         const morphKi = new Float32Array(N);
@@ -166,7 +164,7 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
                 canvas,
                 alpha: true,
                 antialias: window.devicePixelRatio < 2 /* MSAA at 2x is a big fill-rate cost for little gain */,
-                depth: true /* the mannequin writes depth (so limbs/torso occlude correctly); cards/tiles still have depthWrite:false and use renderOrder */,
+                depth: false, // The transparent cards and wall tiles use render order.
                 stencil: false,
                 powerPreference: "high-performance",
             });
@@ -184,19 +182,7 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
         wallGroup.rotation.order = "XYZ";
         scene.add(wallGroup);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
-        scene.add(ambientLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight.position.set(2, 3, 4);
-        scene.add(dirLight);
-
-        // loader waits for all this before it opens
         (window as unknown as { __heroReady?: boolean }).__heroReady = false;
-        const pending: Promise<void>[] = [];
-
-        // mannequin hidden for now
-        // const modelUrl = narrow ? "/manniquin/scene-mobile.gltf" : "/manniquin/scene.gltf";
-        // pending.push(loadMannequin(modelUrl, scene, mannequinState, () => disposed));
 
         const loader = new THREE.TextureLoader();
         const bySrc = new Map<string, THREE.Texture>(); /* same image = one texture / one GPU upload */
@@ -248,36 +234,13 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
 
         const spiralMeshes = spiralCards.map((c) => c.mesh);
 
-        /* once everything has arrived: push the model's textures to the GPU and compile every shader
-       now, so the first visible frame doesn't hitch (this is what hurt weak PCs), then tell the
-       loader it can open */
-        void Promise.allSettled(pending).then(async () => {
-            const r = renderer;
-            if (disposed || !r) {
-                if (!disposed) {
-                    assetsReady = true;
-                    (window as unknown as { __heroReady?: boolean }).__heroReady = true;
-                    window.dispatchEvent(new Event("daneli-hero-ready"));
-                }
-                return;
-            }
+        // Warm up the card shaders before revealing the spiral. Art streams in independently.
+        queueMicrotask(async () => {
+            if (disposed || !renderer) return;
             try {
-                mannequinState.mannequin?.traverse((child) => {
-                    const mesh = child as THREE.Mesh;
-                    if (!mesh.isMesh) return;
-                    const mat = mesh.material as THREE.Material | THREE.Material[];
-                    for (const m of Array.isArray(mat) ? mat : [mat]) {
-                        if (!m) continue;
-                        for (const v of Object.values(m)) {
-                            if ((v as THREE.Texture | null)?.isTexture) r.initTexture(v as THREE.Texture);
-                        }
-                    }
-                });
-                const rc = r as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown> };
-                if (rc.compileAsync) await rc.compileAsync(scene, camera);
-                else r.compile(scene, camera);
+                await renderer.compileAsync(scene, camera);
             } catch {
-                /* warm-up is best effort */
+                // The first visible render can compile the shaders if warm-up fails.
             }
             if (disposed) return;
             assetsReady = true;
@@ -760,9 +723,8 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
                 if (spiralIntroStart < 0) spiralIntroStart = time;
                 spiralIntro = smooth(0, 1600, time - spiralIntroStart);
             }
-            const calm = 1 - smooth(0.02, 0.4, K);
-            updateMannequinPose(mannequinState, time, calm, spiralIntro, pointerDamped.x);
-            updateMannequinOpacity(mannequinState, spiralIntro, K);
+            // Keep spin and texture warm-up in sync without drawing a fully transparent spiral.
+            if (loaderPlaying && p === 0) return;
 
             updateWall(p, K, dt, reduceMotion);
             /* the wall only needs fresh world matrices while it is visible / being targeted */
@@ -876,7 +838,6 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
             }
             clearWall();
             for (const tex of new Set(textures)) tex.dispose();
-            disposeMannequin(mannequinState);
             scene.clear();
             renderer?.dispose();
             renderer = null;

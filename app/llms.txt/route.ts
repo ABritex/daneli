@@ -1,28 +1,28 @@
-import { siteConfig } from "@/lib/site";
+import { getWorkSlug } from "@/features/works/data";
+import { getWorks } from "@/lib/db-content";
+import { projectSummary } from "@/lib/project-summaries";
+import { absoluteUrl, siteConfig } from "@/lib/site";
 
 export async function GET() {
+    const works = await getWorks();
+    const projects = works.flatMap((work) => {
+        const slug = getWorkSlug(work);
+        return slug ? [`- [${work.name}](${absoluteUrl(`/work/${slug}`)}) — ${projectSummary(slug, work)}`] : [];
+    });
     const body = `# ${siteConfig.name}
 
 > ${siteConfig.description}
 
-## Site
-- URL: ${siteConfig.url}
-- Owner: ${siteConfig.creator}
+## Portfolio
+- [Home](${absoluteUrl("/")}) — Showreel, projects and services
+- [Gallery](${absoluteUrl("/gallery")}) — Artwork, photography and video
+- [Resume](${absoluteUrl("/resume")}) — Experience, skills and education
+- [Contact](${absoluteUrl("/contact")}) — Commissions and collaborations
 
-## Key pages
-- Home: ${siteConfig.url}/
-- Work: ${siteConfig.url}/#work (individual projects under /work/*)
-- Gallery: ${siteConfig.url}/gallery
-- Resume: ${siteConfig.url}/resume
-- Contact: ${siteConfig.url}/contact
-
-## Notes
-- This site is a portfolio. For collaboration inquiries, use the Contact page.
+## Selected work
+${projects.join("\n")}
 `;
     return new Response(body, {
-        headers: {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "public, max-age=86400",
-        },
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
 }

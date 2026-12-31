@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MQ_NARROW_900, MQ_REDUCED_MOTION, mediaMatches } from "@/lib/media";
 
 /* Burst particles only: tiny white dots leave the centre in random 3D directions,
@@ -27,8 +27,23 @@ type Particle = {
 
 export function SpaceBackground() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const [visible, setVisible] = useState(false);
 
     useEffect(() => {
+        const root = document.documentElement;
+        const observer = new MutationObserver(check);
+        function check() {
+            if (root.dataset.intro !== "color") return;
+            observer.disconnect();
+            setVisible(true);
+        }
+        observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
+        check();
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!visible) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
@@ -139,7 +154,7 @@ export function SpaceBackground() {
             window.removeEventListener("resize", resize);
             window.cancelAnimationFrame(raf);
         };
-    }, []);
+    }, [visible]);
 
     return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />;
 }

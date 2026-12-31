@@ -68,7 +68,7 @@ export function ResumePage({ resume }: ResumePageProps) {
                 </div>
                 {p.about ? (
                     <section className="mt-10 max-w-3xl">
-                        <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">About</p>
+                        <h2 className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">About</h2>
                         <p className="mt-4 text-sm leading-relaxed text-foreground/75 md:text-base">{p.about}</p>
                     </section>
                 ) : null}

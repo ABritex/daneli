@@ -13,8 +13,8 @@ function ArrowUp() {
     );
 }
 
-export function ContactFooter() {
-    const { time, year } = useLocalTime();
+export function ContactFooter({ active }: { active: boolean }) {
+    const { time, year } = useLocalTime(active);
 
     const toTop = () => {
         const lenis = (window as unknown as { __lenis?: LenisLike }).__lenis;
@@ -60,7 +60,13 @@ export function ContactFooter() {
 
                 <div data-footer-item className="col-span-1 md:col-span-1 md:text-right">
                     <p>Designed by Elijah Daniel V. Reyes,</p>
-                    <p className="text-foreground">built by <a href="https://nixs-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-70">Nicholas Abeleda</a> © {year || "2026"}</p>
+                    <p className="text-foreground">
+                        built by{" "}
+                        <a href="https://nixs-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-70">
+                            Nicholas Abeleda
+                        </a>{" "}
+                        © {year || "2026"}
+                    </p>
                 </div>
             </div>
         </footer>

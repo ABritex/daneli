@@ -19,18 +19,20 @@ export function ContactInfo({ contact }: Props) {
         <div>
             <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Details</p>
             <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-2">
-                {items.map((c) => (
-                    <div key={c.label} className="border-t border-foreground/15 pt-5">
-                        <p className="font-screener text-[10px] uppercase tracking-[0.28em] text-foreground/45">{c.label}</p>
-                        {c.href ? (
-                            <a href={c.href} className={`${valueClass} transition-opacity hover:opacity-70`}>
-                                {c.value}
-                            </a>
-                        ) : (
-                            <p className={valueClass}>{c.value}</p>
-                        )}
-                    </div>
-                ))}
+                {items
+                    .filter((item) => item.value)
+                    .map((c) => (
+                        <div key={c.label} className="border-t border-foreground/15 pt-5">
+                            <p className="font-screener text-[10px] uppercase tracking-[0.28em] text-foreground/45">{c.label}</p>
+                            {c.href ? (
+                                <a href={c.href} className={`${valueClass} transition-opacity hover:opacity-70`}>
+                                    {c.value}
+                                </a>
+                            ) : (
+                                <p className={valueClass}>{c.value}</p>
+                            )}
+                        </div>
+                    ))}
             </div>
         </div>
     );

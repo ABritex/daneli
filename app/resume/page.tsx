@@ -1,21 +1,23 @@
+import { PageSchema } from "@/components/seo/page-schema";
 import type { Metadata } from "next";
 import { ResumePage } from "@/features/resume-page";
 import { getResumeData } from "@/lib/db-content";
-import { createPageMetadata, siteConfig } from "@/lib/site";
+import { createPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata({
-    title: "Resume",
-    description: `Experience, skills, and education of ${siteConfig.creator} — creative generalist in cinematography, 3D motion, and visual design.`,
+    title: "Elijah Daniel Reyes – Creative Generalist Resume",
+    description: "Explore Elijah Daniel V. Reyes’s experience in videography, editing and 3D production, along with his education, creative tools and selected projects.",
     path: "/resume",
-    imageAlt: `${siteConfig.name} resume`,
-    imageWidth: 1200,
-    imageHeight: 630,
-    socialDescription: `Experience, skills, and education of ${siteConfig.creator}.`,
 });
 
 export const instant = false;
 
 export default async function Page() {
     const resume = await getResumeData();
-    return <ResumePage resume={resume} />;
+    return (
+        <>
+            <PageSchema path="/resume" name="Resume" type="WebPage" />
+            <ResumePage resume={resume} />
+        </>
+    );
 }

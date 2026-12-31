@@ -1,5 +1,5 @@
 import { ScrollPill } from "@/components/site";
-import type { Work } from "@/features/works";
+import type { WorkPreview } from "@/features/works";
 import { AboutSection } from "./about";
 import { ContactSection } from "./cta";
 import { FeaturedWorks } from "./featured-works";
@@ -8,7 +8,7 @@ import { SectionCorners } from "./section-corners";
 import { ServicesSection } from "./services";
 
 type Props = {
-    works: Work[];
+    works: WorkPreview[];
     heroArt: string[];
     heroArtMobile: string[];
     reelVideoUrl?: string;

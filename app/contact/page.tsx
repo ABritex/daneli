@@ -1,21 +1,23 @@
+import { PageSchema } from "@/components/seo/page-schema";
 import type { Metadata } from "next";
 import { ContactPage } from "@/features/contact-page";
 import { getContactData } from "@/lib/db-content";
-import { createPageMetadata, siteConfig } from "@/lib/site";
+import { createPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata({
-    title: "Contact",
-    description: `Get in touch with ${siteConfig.creator} for cinematography, 3D motion, VFX, and creative collaborations.`,
+    title: "Contact Elijah Daniel Reyes for Film, 3D & VFX",
+    description: "Contact Elijah Daniel V. Reyes in Parañaque, Philippines for videography, 3D animation, motion graphics and visual effects projects.",
     path: "/contact",
-    imageAlt: `Contact ${siteConfig.name}`,
-    imageWidth: 1200,
-    imageHeight: 630,
-    socialDescription: `Get in touch with ${siteConfig.creator} for creative collaborations.`,
 });
 
 export const instant = false;
 
 export default async function Page() {
     const contact = await getContactData();
-    return <ContactPage contact={contact} />;
+    return (
+        <>
+            <PageSchema path="/contact" name="Contact" type="ContactPage" />
+            <ContactPage contact={contact} />
+        </>
+    );
 }

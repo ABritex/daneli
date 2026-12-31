@@ -1,18 +1,22 @@
 "use client";
 
 import { useRef } from "react";
+import { useInView } from "motion/react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { ContactFooter } from "./components/contact-footer";
-import { ContactScene } from "./components/contact-scene";
+import dynamic from "next/dynamic";
 import { CTA_HREF, CTA_LABEL, HEADLINE } from "./config";
+
+const ContactScene = dynamic(() => import("./components/contact-scene").then((mod) => mod.ContactScene), { ssr: false });
 
 export function ContactSection() {
     const sectionRef = useRef<HTMLElement>(null);
+    const showScene = useInView(sectionRef, { margin: "1200px 0px", once: true });
 
     useGSAP(
         () => {
             const section = sectionRef.current;
-            if (!section) return;
+            if (!section || !showScene) return;
             const q = gsap.utils.selector(section);
 
             gsap.timeline({
@@ -23,7 +27,7 @@ export function ContactSection() {
                 .fromTo(q("[data-cta]"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out" }, 0.55)
                 .fromTo(q("[data-footer-item]"), { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.08, ease: "power2.out" }, 0.8);
         },
-        { scope: sectionRef },
+        { scope: sectionRef, dependencies: [showScene] },
     );
 
     return (
@@ -37,7 +41,7 @@ export function ContactSection() {
                 }}
             />
 
-            <ContactScene />
+            {showScene && <ContactScene />}
 
             <div className="relative flex flex-1 flex-col items-center justify-center px-6 py-32 text-center">
                 <p data-eyebrow className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/50">
@@ -64,7 +68,7 @@ export function ContactSection() {
                 </div>
             </div>
 
-            <ContactFooter />
+            <ContactFooter active={showScene} />
         </section>
     );
 }

@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import Masonry from "@/components/ui/masonry";
 import type { GallerySectionRow } from "@/lib/db-content";
 import { workRights } from "@/lib/licensing";
@@ -6,7 +7,10 @@ type GalleryPageProps = {
     sections: GallerySectionRow[];
 };
 
-export function GalleryPage({ sections }: GalleryPageProps) {
+export async function GalleryPage({ sections }: GalleryPageProps) {
+    "use cache";
+    cacheLife("hours");
+
     return (
         <main className="min-h-dvh bg-background px-6 pb-24 pt-32 text-foreground md:px-10 md:pt-40">
             <div className="mx-auto max-w-7xl">
@@ -44,9 +48,7 @@ export function GalleryPage({ sections }: GalleryPageProps) {
                                 />
                             </section>
                         ))}
-                        <p className="mt-4 border-t border-foreground/10 pt-6 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
-                            {workRights.collectionNotice()}
-                        </p>
+                        <p className="mt-4 border-t border-foreground/10 pt-6 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">{workRights.collectionNotice()}</p>
                     </>
                 )}
             </div>

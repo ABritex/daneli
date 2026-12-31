@@ -21,12 +21,11 @@ export function ContactPage({ contact }: Props) {
                 <div className="border-b border-foreground/15 pb-16 md:pb-20">
                     <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Contact</p>
                     <h1 className="mt-6 font-monument text-[clamp(3.2rem,12vw,10rem)] font-extrabold uppercase leading-[0.88] tracking-[-0.02em] text-foreground">
-                        Let&apos;s
-                        <br className="hidden sm:block" />
+                        Let&apos;s <br className="hidden sm:block" />
                         Talk
                     </h1>
                     <p className="mt-8 max-w-2xl text-base leading-relaxed text-foreground/65 md:text-lg">
-                        For collaborations, commissions, or just to say hello — reach out and I’ll get back to you.
+                        Planning a shoot, animation or visual effects project? Tell me what you’re making, your timeline and how you’d like to collaborate.
                     </p>
                 </div>
             </div>
@@ -35,9 +34,11 @@ export function ContactPage({ contact }: Props) {
                 <div className="grid grid-cols-1 gap-16 lg:grid-cols-12 lg:gap-16">
                     <div className="lg:col-span-5">
                         <ContactInfo contact={contact} />
-                        <div className="mt-16 border-t border-foreground/15 pt-10">
-                            <SocialLinks socials={contact.socials} />
-                        </div>
+                        {contact.socials.length > 0 && (
+                            <div className="mt-16 border-t border-foreground/15 pt-10">
+                                <SocialLinks socials={contact.socials} />
+                            </div>
+                        )}
                     </div>
                     <div className="lg:col-span-7">
                         <ContactForm email={contact.email} />

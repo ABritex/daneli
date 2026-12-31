@@ -121,8 +121,7 @@ const MEDIA = "relative isolate block h-full w-full overflow-hidden rounded-[var
 const PARALLAX = "absolute inset-0 block";
 const IMAGE =
     "peer pointer-events-none block h-full w-full object-cover opacity-0 select-none [-webkit-user-drag:none] [transition:opacity_0.5s_ease,transform_0.8s_cubic-bezier(0.2,0.8,0.2,1)] data-[loaded]:opacity-100 group-data-[hover=zoom]/masonry:group-hover/item:[transform:scale(1.07)]";
-const YT_IFRAME =
-    "peer block h-full w-full select-none";
+const YT_IFRAME = "peer block h-full w-full select-none";
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i;
 const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/;
 function getYouTubeId(url: string): string | null {
@@ -302,10 +301,7 @@ const Masonry = ({
         return list;
     }, [items, order]);
 
-    const layout = useMemo(
-        () => (width ? layoutOf(ordered, width, columns, columnWidth, settings.gap, measured) : null),
-        [ordered, width, columns, columnWidth, settings.gap, measured],
-    );
+    const layout = useMemo(() => (width ? layoutOf(ordered, width, columns, columnWidth, settings.gap, measured) : null), [ordered, width, columns, columnWidth, settings.gap, measured]);
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
     const orderedRef = useRef(ordered);
@@ -485,11 +481,14 @@ const Masonry = ({
             const orig = el.dataset.orig ?? (el as HTMLImageElement).src ?? el.getAttribute("src") ?? "";
             el.dataset.orig = orig;
             const sep = orig.includes("?") ? "&" : "?";
-            window.setTimeout(() => {
-                try {
-                    el.src = orig + sep + "retry=" + (tries + 1);
-                } catch {}
-            }, 700 * (tries + 1));
+            window.setTimeout(
+                () => {
+                    try {
+                        el.src = orig + sep + "retry=" + (tries + 1);
+                    } catch {}
+                },
+                700 * (tries + 1),
+            );
             return;
         }
         const node = nodes.current.get(id);
@@ -592,8 +591,6 @@ const Masonry = ({
         });
         return () => observer.disconnect();
     }, [layout, revealOnScroll]);
-
-
 
     useEffect(() => {
         ghosts.forEach((ghost) => {
@@ -941,7 +938,12 @@ const Masonry = ({
         };
     }, [isOpen]);
 
-    useEffect(() => () => { document.documentElement.style.removeProperty("overflow"); }, []);
+    useEffect(
+        () => () => {
+            document.documentElement.style.removeProperty("overflow");
+        },
+        [],
+    );
 
     useEffect(() => {
         if (!openId) return undefined;
@@ -959,10 +961,16 @@ const Masonry = ({
     const box = openItem && typeof document !== "undefined" ? frameFor(openItem) : null;
 
     return (
-        <div ref={rootRef} className={[ROOT, className].filter(Boolean).join(" ")} style={{ "--masonry-radius": `${Math.max(0, radius)}px`, ...style } as CSSProperties} data-hover={mode} role="list">
-            {(layout?.tiles ?? []).map((tile, index) => {
-                const { item } = tile;
-                const id = tile.id;
+        <div
+            ref={rootRef}
+            className={[ROOT, !layout && "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&_img]:opacity-100 [&_[data-skeleton]]:hidden", className].filter(Boolean).join(" ")}
+            style={{ "--masonry-radius": `${Math.max(0, radius)}px`, ...style } as CSSProperties}
+            data-hover={mode}
+            role="list"
+        >
+            {ordered.map((item, index) => {
+                const tile = layout?.tiles[index];
+                const id = keyOf(item);
                 const label = item.title || item.alt || undefined;
                 const shared = {
                     className: CARD,
@@ -1005,10 +1013,8 @@ const Masonry = ({
                                                 decoding="async"
                                                 loading={index < 6 ? "eager" : "lazy"}
                                                 fetchPriority={index < 3 ? "high" : "auto"}
-                                                 
                                                 data-loaded={loaded.current.has(id) ? "" : undefined}
                                                 ref={(image) => {
-                                                     
                                                     if (image?.complete && image.naturalWidth && !loaded.current.has(id)) markLoaded(id);
                                                 }}
                                                 onLoad={() => markLoaded(id)}
@@ -1016,7 +1022,9 @@ const Masonry = ({
                                             />
                                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white shadow-lg">
-                                                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 ml-0.5"><path d="M8 5v14l11-7z"/></svg>
+                                                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 ml-0.5">
+                                                        <path d="M8 5v14l11-7z" />
+                                                    </svg>
                                                 </span>
                                             </span>
                                         </>
@@ -1030,7 +1038,6 @@ const Masonry = ({
                                         muted
                                         loop
                                         playsInline
-                                         
                                         data-loaded={loaded.current.has(id) ? "" : undefined}
                                         onLoadedData={(e) => {
                                             noteMediaSize(id, e.currentTarget);
@@ -1045,12 +1052,9 @@ const Masonry = ({
                                         alt={item.alt ?? item.title ?? ""}
                                         draggable={false}
                                         decoding="async"
-                                        loading={index < 6 ? "eager" : "lazy"}
-                                        fetchPriority={index < 3 ? "high" : "auto"}
-                                         
+                                        loading={index === 0 ? "eager" : "lazy"}
                                         data-loaded={loaded.current.has(id) ? "" : undefined}
                                         ref={(image) => {
-                                             
                                             if (image?.complete && image.naturalWidth && !loaded.current.has(id)) {
                                                 noteMediaSize(id, image);
                                                 markLoaded(id);
@@ -1093,8 +1097,8 @@ const Masonry = ({
                             if (node) nodes.current.set(id, node);
                             else nodes.current.delete(id);
                         }}
-                        className={ITEM}
-                        style={{ width: tile.w, height: tile.h }}
+                        className={tile ? ITEM : "group/item relative aspect-square"}
+                        style={tile ? { width: tile.w, height: tile.h } : undefined}
                         data-id={id}
                         role="listitem"
                     >

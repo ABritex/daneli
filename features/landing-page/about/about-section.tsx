@@ -40,7 +40,7 @@ export function AboutSection() {
                                         <source srcSet="/daniel.webp" type="image/webp" />
                                         <img
                                             src="/daniel.png"
-                                            alt="Daniel"
+                                            alt="Elijah Daniel V. Reyes (DanEli)"
                                             width={1526}
                                             height={1892}
                                             loading="lazy"
@@ -62,28 +62,28 @@ export function AboutSection() {
                         {/* the actual about copy */}
                         <div data-copy className="absolute inset-0 z-30 grid grid-cols-12 content-center gap-x-6 px-6 text-left md:px-12">
                             <div className="col-span-12 md:col-span-8 md:col-start-4">
-                                <p data-copy-item className="mb-6 font-mono text-[11px] uppercase tracking-[0.32em] text-foreground/55">
+                                <h2 data-copy-item className="mb-6 font-mono text-[11px] uppercase tracking-[0.32em] text-foreground/55">
                                     <Highlighter action="underline" color="rgba(230,229,224,0.45)" strokeWidth={1} iterations={1} animationDuration={600} active={copyDone}>
-                                        Elijah Daniel V. Reyes
+                                        Elijah Daniel V. Reyes · DanEli
                                     </Highlighter>
-                                </p>
+                                </h2>
 
                                 <p data-copy-item className="text-balance text-[clamp(1.15rem,2.35vw,2.5rem)] font-semibold leading-[1.18] tracking-[-0.03em] text-foreground">
                                     <span className="text-foreground/40">I am a </span>
                                     <Highlighter action="highlight" color="rgba(230,229,224,0.2)" iterations={1} animationDuration={700} active={copyDone}>
                                         creative generalist
                                     </Highlighter>{" "}
-                                    <span className="text-foreground/40">who creates </span>
+                                    <span className="text-foreground/40">based in Parañaque, Philippines. I combine </span>
                                     <Highlighter action="underline" color="rgba(230,229,224,0.35)" strokeWidth={1.5} iterations={1} animationDuration={650} active={copyDone}>
-                                        3D Design, Motion Graphics, Visual Effects, Cinematography &amp; Videography
+                                        3D design, motion graphics, visual effects, cinematography and videography
                                     </Highlighter>{" "}
-                                    <span className="text-foreground/40">for/about </span>
+                                    <span className="text-foreground/40">to make </span>
                                     <Highlighter action="highlight" color="rgba(230,229,224,0.12)" iterations={1} animationDuration={650} active={copyDone}>
-                                        entertainment like music videos, short-form content, marketing/advertisements, &amp; animation
-                                    </Highlighter>{" "}
-                                    <span className="text-foreground/40">through </span>
+                                        music videos, short films, commercials and animations
+                                    </Highlighter>
+                                    <span className="text-foreground/40">. I work with </span>
                                     <Highlighter action="underline" color="rgba(230,229,224,0.3)" strokeWidth={1} iterations={1} animationDuration={600} active={copyDone}>
-                                        Autodesk Maya, Adobe After Effects, Adobe Premiere Pro, Davinci Resolve, &amp; Sony cameras
+                                        Autodesk Maya, After Effects, Premiere Pro, DaVinci Resolve and Sony cameras
                                     </Highlighter>
                                     .
                                 </p>

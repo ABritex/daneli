@@ -1,22 +1,35 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { cacheLife } from "next/cache";
+import { asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { galleryItems, gallerySections, heroImages, resumeActivities, resumeCertificates, resumeEducation, resumeExperiences, resumeProjects, resumeSkills, siteSettings, works as worksTable } from "@/db/schema";
+import {
+    galleryItems,
+    gallerySections,
+    heroImages,
+    resumeActivities,
+    resumeCertificates,
+    resumeEducation,
+    resumeExperiences,
+    resumeProjects,
+    resumeSkills,
+    siteSettings,
+    works as worksTable,
+} from "@/db/schema";
 import { ART, ART_MOBILE } from "@/features/landing-page/hero-section/config/art";
 import { EDUCATION as staticEducation, EXPERIENCE as staticExperience, SKILLS as staticSkills } from "@/features/resume-page/config/resume-data";
 import { siteConfig } from "@/lib/site";
-import { proxyMedia, works as staticWorks, type Work } from "@/features/works/data";
+import { getWorkSlug, proxyMedia, works as staticWorks, type Work } from "@/features/works/data";
 import { isWorkOwnership } from "@/lib/licensing";
-
 
 function toWork(row: typeof worksTable.$inferSelect): Work {
     return {
         id: row.sortOrder + 1,
+        updatedAt: row.updatedAt.toISOString(),
         name: row.name,
         tags: row.tags ?? [],
         media: row.posterUrl ?? "",
         mediaCaption: row.posterCaption ?? "",
         video: row.videoUrl ?? undefined,
-        href: row.href ?? `/work/${row.slug}`,
+        href: row.href?.trim() || `/work/${row.slug}`,
         url: row.liveUrl ?? undefined,
         urlTitle: row.liveUrlTitle ?? "",
         urlCaption: row.liveUrlCaption ?? "",
@@ -38,20 +51,22 @@ async function retryOnce<T>(label: string, fn: () => Promise<T>, fallback: T): P
         try {
             return await fn();
         } catch (err) {
-            const e = err as { name?: string; message?: string; code?: string; cause?: { message?: string; code?: string } };
-            console.error(`db-content:${label}${attempt === 0 ? " (retrying)" : ""}`, {
-                name: e?.name,
-                message: e?.message,
-                code: e?.code,
-                cause: e?.cause ? { message: e.cause.message, code: e.cause.code } : undefined,
-            });
-            if (attempt === 1) return fallback;
+            const e = err as { name?: string; code?: string; cause?: { code?: string } };
+            console.error("db-content", label, { attempt: attempt + 1, name: e.name, code: e.cause?.code ?? e.code });
+            if (attempt === 1) {
+                // A failed catalog query must never turn published projects into cached 404s.
+                if (label === "getWorks" && process.env.DATABASE_URL) throw err;
+                return fallback;
+            }
         }
     }
     return fallback;
 }
 
 export async function getWorks(): Promise<Work[]> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getWorks",
         async () => {
@@ -83,6 +98,9 @@ export type GallerySectionRow = {
 };
 
 export async function getGallerySections(): Promise<GallerySectionRow[]> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getGallerySections",
         async () => {
@@ -121,24 +139,13 @@ export async function getGallerySections(): Promise<GallerySectionRow[]> {
 }
 
 export async function getWorkBySlug(slug: string): Promise<Work | undefined> {
-    const fallback = staticWorks.find((w) => w.href === `/work/${slug}`);
-    return retryOnce(
-        "getWorkBySlug",
-        async () => {
-            const db = getDb();
-            const [row] = await db
-                .select()
-                .from(worksTable)
-                .where(and(eq(worksTable.slug, slug), eq(worksTable.published, true)))
-                .limit(1);
-            if (!row) return fallback;
-            return toWork(row);
-        },
-        fallback,
-    );
+    return (await getWorks()).find((work) => getWorkSlug(work) === slug);
 }
 
 export async function getHeroArt(): Promise<{ desktop: string[]; mobile: string[] }> {
+    "use cache";
+    cacheLife("minutes");
+
     const fallbackDesktop = ART.length ? ART : ["/media-placeholder.svg"];
     const fallbackMobile = ART_MOBILE.length ? ART_MOBILE : ["/media-placeholder.svg"];
     const fallback = { desktop: fallbackDesktop, mobile: fallbackMobile };
@@ -157,6 +164,9 @@ export async function getHeroArt(): Promise<{ desktop: string[]; mobile: string[
 }
 
 export async function getReelVideoUrl(): Promise<string> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getReelVideoUrl",
         async () => {
@@ -170,6 +180,9 @@ export async function getReelVideoUrl(): Promise<string> {
 }
 
 export async function getReelNotes(): Promise<string> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getReelNotes",
         async () => {
@@ -183,6 +196,9 @@ export async function getReelNotes(): Promise<string> {
 
 export type ContactSocial = { label: string; href: string };
 export async function getContactData(): Promise<{ email: string; phone: string; location: string; availability: string; socials: ContactSocial[] }> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getContactData",
         async () => {
@@ -197,31 +213,13 @@ export async function getContactData(): Promise<{ email: string; phone: string; 
             } catch {}
             return {
                 email: map.contact_email?.trim() || siteConfig.email,
-                phone: map.contact_phone?.trim() || "+00 000 000 0000",
-                location: map.contact_location?.trim() || "Lorem Ipsum, Dolor",
-                availability: map.contact_availability?.trim() || "Lorem ipsum dolor sit amet",
-                socials: socials.length ? socials : [
-                    { label: "Instagram", href: "#" },
-                    { label: "Twitter / X", href: "#" },
-                    { label: "LinkedIn", href: "#" },
-                    { label: "GitHub", href: "#" },
-                    { label: "Dribbble", href: "#" },
-                ],
+                phone: map.contact_phone?.trim() || "",
+                location: map.contact_location?.trim() || "",
+                availability: map.contact_availability?.trim() || "",
+                socials: socials.filter((social) => social.href.startsWith("https://")),
             };
         },
-        {
-            email: siteConfig.email,
-            phone: "+00 000 000 0000",
-            location: "Lorem Ipsum, Dolor",
-            availability: "Lorem ipsum dolor sit amet",
-            socials: [
-                { label: "Instagram", href: "#" },
-                { label: "Twitter / X", href: "#" },
-                { label: "LinkedIn", href: "#" },
-                { label: "GitHub", href: "#" },
-                { label: "Dribbble", href: "#" },
-            ],
-        },
+        { email: siteConfig.email, phone: "", location: "", availability: "", socials: [] as ContactSocial[] },
     );
 }
 
@@ -244,45 +242,32 @@ export async function getResumeData(): Promise<{
     intro: string;
     availability: string;
 }> {
+    "use cache";
+    cacheLife("minutes");
+
     return retryOnce(
         "getResumeData",
         async () => {
             const db = getDb();
-            const [
-                expRows,
-                eduRows,
-                skillRows,
-                certRows,
-                projectRows,
-                activityRows,
-                introRow,
-                availRow,
-                nameRow,
-                titleRow,
-                phoneRow,
-                emailRow,
-                locationRow,
-                websiteRow,
-                photoRow,
-                aboutRow,
-            ] = await Promise.all([
-                db.select().from(resumeExperiences).where(eq(resumeExperiences.published, true)).orderBy(asc(resumeExperiences.sortOrder)),
-                db.select().from(resumeEducation).where(eq(resumeEducation.published, true)).orderBy(asc(resumeEducation.sortOrder)),
-                db.select().from(resumeSkills).where(eq(resumeSkills.published, true)).orderBy(asc(resumeSkills.sortOrder)),
-                db.select().from(resumeCertificates).where(eq(resumeCertificates.published, true)).orderBy(asc(resumeCertificates.sortOrder)),
-                db.select().from(resumeProjects).where(eq(resumeProjects.published, true)).orderBy(asc(resumeProjects.sortOrder)),
-                db.select().from(resumeActivities).where(eq(resumeActivities.published, true)).orderBy(asc(resumeActivities.sortOrder)),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_intro")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_availability")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_name")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_title")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_phone")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_email")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_location")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_website")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_photo_url")).limit(1),
-                db.select().from(siteSettings).where(eq(siteSettings.key, "resume_about")).limit(1),
-            ]);
+            const [expRows, eduRows, skillRows, certRows, projectRows, activityRows, introRow, availRow, nameRow, titleRow, phoneRow, emailRow, locationRow, websiteRow, photoRow, aboutRow] =
+                await Promise.all([
+                    db.select().from(resumeExperiences).where(eq(resumeExperiences.published, true)).orderBy(asc(resumeExperiences.sortOrder)),
+                    db.select().from(resumeEducation).where(eq(resumeEducation.published, true)).orderBy(asc(resumeEducation.sortOrder)),
+                    db.select().from(resumeSkills).where(eq(resumeSkills.published, true)).orderBy(asc(resumeSkills.sortOrder)),
+                    db.select().from(resumeCertificates).where(eq(resumeCertificates.published, true)).orderBy(asc(resumeCertificates.sortOrder)),
+                    db.select().from(resumeProjects).where(eq(resumeProjects.published, true)).orderBy(asc(resumeProjects.sortOrder)),
+                    db.select().from(resumeActivities).where(eq(resumeActivities.published, true)).orderBy(asc(resumeActivities.sortOrder)),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_intro")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_availability")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_name")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_title")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_phone")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_email")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_location")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_website")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_photo_url")).limit(1),
+                    db.select().from(siteSettings).where(eq(siteSettings.key, "resume_about")).limit(1),
+                ]);
 
             return {
                 experiences: expRows.map((r) => ({ role: r.role, company: r.company, period: r.period, description: r.description })),

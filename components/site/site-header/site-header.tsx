@@ -213,7 +213,8 @@ export function SiteHeader() {
                     {/* logo: centred on mobile, left on desktop */}
                     <Link
                         href="/"
-                        aria-label="Home"
+                        data-intro-logo=""
+                        aria-label="DanEli home"
                         className="nav-item absolute left-1/2 z-10 -translate-x-1/2 inline-flex opacity-55 transition-opacity duration-200 hover:opacity-100 md:left-[15px] md:translate-x-0"
                         style={{ "--i": 0 } as React.CSSProperties}
                     >
@@ -242,6 +243,7 @@ export function SiteHeader() {
                     <span style={idx(1)} className="nav-item absolute right-0 top-1/2 inline-flex -translate-y-1/2 md:hidden">
                         <Link
                             href="/contact"
+                            prefetch={false}
                             className="rgb-btn relative inline-flex min-h-11 items-center justify-center rounded-[16px] bg-foreground px-5 py-2.5 text-sm font-medium leading-none text-background transition-colors duration-200 hover:bg-foreground/85"
                         >
                             Contact

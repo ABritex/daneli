@@ -19,7 +19,7 @@ export function GrainOverlay() {
         let last = 0;
         const tick = (now: number) => {
             raf = window.requestAnimationFrame(tick);
-            if (document.hidden) return;
+            if (document.hidden || document.documentElement.dataset.intro !== "color") return;
             if (now - last > interval) {
                 el.style.backgroundPosition = `${Math.random() * 180}px ${Math.random() * 180}px`;
                 last = now;

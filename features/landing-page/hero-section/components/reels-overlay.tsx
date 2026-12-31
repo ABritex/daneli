@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 /* edit the words here */
 const HEADING = ["Selected", "reels"];
 const LABEL = "(02) Showreel";
-const DEFAULT_COPY = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
+const DEFAULT_COPY = "A selection of my 3D animation, motion graphics, visual effects and camera work.";
 const TICKER = ["3D Design", "Motion Graphics", "Visual Effects", "Cinematography", "Videography"];
 
 /** the slice of the reels fade (0..1) an element animates in. later slice = later entrance, earlier exit */
@@ -16,7 +16,7 @@ const META = "font-screener text-[10px] uppercase tracking-[0.32em] text-foregro
  * No state, no effects: every animation reads the --reels number that use-hero-section writes on the stage.
  */
 export function ReelsOverlay({ copy }: { copy?: string }) {
-    const text = copy?.trim() || DEFAULT_COPY;
+    const text = copy?.trim() && copy.trim().toLowerCase() !== "test" ? copy.trim() : DEFAULT_COPY;
     return (
         <div className="reels-overlay">
             {/* top row */}

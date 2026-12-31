@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
+import { useInView } from "motion/react";
 
 type Args = {
     sectionRef: RefObject<HTMLElement | null>;
@@ -25,7 +26,10 @@ const pow2inout = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2,
 const TOTAL = 1.45;
 
 export function useAboutAnimation({ sectionRef, measureRef, imageWrapRef, setCopyDone }: Args) {
+    const near = useInView(sectionRef, { margin: "1500px 0px", once: true });
+
     useEffect(() => {
+        if (!near) return;
         const section = sectionRef.current;
         const measure = measureRef.current;
         const imageWrap = imageWrapRef.current;
@@ -184,5 +188,5 @@ export function useAboutAnimation({ sectionRef, measureRef, imageWrapRef, setCop
             ro.disconnect();
             window.removeEventListener("resize", fit);
         };
-    }, [sectionRef, measureRef, imageWrapRef, setCopyDone]);
+    }, [near, sectionRef, measureRef, imageWrapRef, setCopyDone]);
 }

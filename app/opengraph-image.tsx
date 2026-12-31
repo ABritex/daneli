@@ -25,12 +25,12 @@ export default function OpenGraphImage() {
         >
             <div style={{ display: "flex", fontSize: 28, letterSpacing: 6, opacity: 0.65 }}>CREATIVE PORTFOLIO</div>
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                <div style={{ display: "flex", fontSize: 132, fontWeight: 800, lineHeight: 0.9, letterSpacing: -2 }}>DANELI</div>
+                <div style={{ display: "flex", fontSize: 132, fontWeight: 800, lineHeight: 0.9, letterSpacing: -2 }}>{siteConfig.name.toUpperCase()}</div>
                 <div style={{ display: "flex", fontSize: 30, opacity: 0.72 }}>Cinematography / 3D Motion / VFX</div>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, opacity: 0.55 }}>
                 <div style={{ display: "flex" }}>{siteConfig.creator}</div>
-                <div style={{ display: "flex" }}>dan-eli.vercel.app</div>
+                <div style={{ display: "flex" }}>{new URL(siteConfig.url).hostname}</div>
             </div>
         </div>,
         size,

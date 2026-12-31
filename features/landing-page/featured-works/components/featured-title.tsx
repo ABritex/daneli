@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useInView } from "motion/react";
 import { gsap } from "@/lib/gsap";
-import { TextGenerateEffect } from "@/components/effects";
+import TextGenerateEffect from "@/components/effects/text-generate-effect";
 
 type FeaturedTitleVariant = "reveal" | "proximity" | "hybrid" | "wave" | "scramble" | "blur";
 
 export function FeaturedTitle({ text = "Featured Work", variant = "reveal", className = "" }: { text?: string; variant?: FeaturedTitleVariant; className?: string }) {
-    const revealRef = useRef<HTMLDivElement>(null);
+    const revealRef = useRef<HTMLSpanElement>(null);
+    const near = useInView(revealRef, { margin: "800px 0px", once: true });
 
     useEffect(() => {
-        if (variant !== "reveal") return;
+        if (!near || variant !== "reveal") return;
         const el = revealRef.current;
         if (!el) return;
 
@@ -23,7 +25,7 @@ export function FeaturedTitle({ text = "Featured Work", variant = "reveal", clas
         });
 
         tl.fromTo(
-            el.querySelectorAll("span"),
+            el.querySelectorAll("[data-word]"),
             {
                 yPercent: 120,
                 scale: 0.8,
@@ -45,11 +47,11 @@ export function FeaturedTitle({ text = "Featured Work", variant = "reveal", clas
             tl.scrollTrigger?.kill();
             tl.kill();
         };
-    }, [text, variant]);
+    }, [near, text, variant]);
 
     return (
-        <div className={`relative inline-block display-heading ${className}`}>
+        <h2 className={`relative inline-block display-heading ${className}`}>
             <TextGenerateEffect ref={revealRef} words={text} className="relative z-10 display-heading text-foreground" filter={true} duration={0.6} />
-        </div>
+        </h2>
     );
 }

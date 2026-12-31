@@ -21,7 +21,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
 
     const rootRef = useRef<HTMLElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
-    const footRef = useRef<HTMLButtonElement>(null);
+    const footRef = useRef<HTMLAnchorElement>(null);
     const spiralRef = useRef<SVGPathElement>(null);
     const spiralSvgRef = useRef<SVGSVGElement>(null);
     const hintRef = useRef<HTMLSpanElement>(null);
@@ -170,7 +170,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                             <GalleryMedia
                                 src={resolved.media || "/media-placeholder.svg"}
                                 poster={getWorkPoster(resolved)}
-                                alt={resolved.name}
+                                alt={resolved.mediaCaption || resolved.name}
                                 autoPlay
                                 loading="eager"
                                 fetchPriority="high"
@@ -221,12 +221,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                             );
                                         }
                                         return (
-                                            <button
-                                                type="button"
-                                                onClick={() => setPlayingVideo(true)}
-                                                aria-label="Play video"
-                                                className="group absolute inset-0 h-full w-full cursor-pointer"
-                                            >
+                                            <button type="button" onClick={() => setPlayingVideo(true)} aria-label="Play video" className="group absolute inset-0 h-full w-full cursor-pointer">
                                                 <img
                                                     src={`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`}
                                                     alt=""
@@ -269,7 +264,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                 className="relative w-full md:w-[min(86vw,calc(62vh*1.6))] aspect-[16/9] overflow-hidden bg-[#111]"
                                 style={{ borderRadius: 6, filter: "blur(var(--mb, 0px))" }}
                             >
-                                <GalleryMedia src={item.url} alt={`${resolved.name} ${i + 1}`} autoPlay loading="eager" fetchPriority="low" />
+                                <GalleryMedia src={item.url} alt={item.caption || `${resolved.name} – production still ${i + 1}`} autoPlay loading="lazy" fetchPriority="low" />
                             </div>
                             {item.caption ? (
                                 <p {...{ [FADE_ATTR]: "" }} className="absolute left-0 top-full mt-2 font-screener text-[10px] uppercase tracking-[0.24em] text-foreground/60">
@@ -283,11 +278,16 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                 {/* next work: the last panel, flush with the end of the track */}
                 {hasNext && nextWork && (
                     <section className="relative z-10 mt-3 flex h-[72dvh] w-full shrink-0 md:mt-0 md:h-full md:w-[min(88vw,640px)]">
-                        <button
+                        <a
                             ref={footRef}
-                            type="button"
+                            href={nextWork.href}
+                            aria-label={`Next project: ${nextWork.name}`}
                             {...{ [FADE_ATTR]: "" }}
-                            onClick={openNext}
+                            onClick={(event) => {
+                                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                                event.preventDefault();
+                                openNext();
+                            }}
                             className="group relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#e9e8e3] p-6 text-left text-background md:p-10"
                         >
                             <div className="flex items-start justify-between font-screener text-[10px] uppercase tracking-[0.32em] text-background/55">
@@ -312,7 +312,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                 <h2 className="display-heading text-[clamp(1.8rem,4vw,3.4rem)] text-background/30 transition-colors duration-500 group-hover:text-background">
                                     {nextWords.map((w, i) => (
                                         <span key={i} data-reveal-word data-i={i} className="mr-[0.25em] inline-block overflow-hidden align-top">
-                                            <span className="inline-block">{w}</span>
+                                            <span className="inline-block">{w}</span>{" "}
                                         </span>
                                     ))}
                                 </h2>
@@ -326,7 +326,7 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                 </span>
                                 <SpiralLoader spiralRef={spiralRef} spiralSvgRef={spiralSvgRef} />
                             </div>
-                        </button>
+                        </a>
                     </section>
                 )}
             </div>

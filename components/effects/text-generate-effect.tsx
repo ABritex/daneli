@@ -10,8 +10,8 @@ export interface TextGenerateEffectProps {
     duration?: number;
 }
 
-const TextGenerateEffect = forwardRef<HTMLDivElement, TextGenerateEffectProps>(({ words, className, filter = true, duration = 0.5 }, ref) => {
-    const scopeRef = useRef<HTMLDivElement>(null);
+const TextGenerateEffect = forwardRef<HTMLSpanElement, TextGenerateEffectProps>(({ words, className, filter = true, duration = 0.5 }, ref) => {
+    const scopeRef = useRef<HTMLSpanElement>(null);
     const wordElsRef = useRef<HTMLSpanElement[]>([]);
     const animatedRef = useRef(false);
 
@@ -41,12 +41,13 @@ const TextGenerateEffect = forwardRef<HTMLDivElement, TextGenerateEffectProps>((
     const wordsArray = words.split(" ");
 
     return (
-        <div ref={ref} className={cn("font-bold", className)}>
-            <div className="mt-4">
-                <div ref={scopeRef} className="text-foreground text-2xl leading-snug tracking-wide">
+        <span ref={ref} className={cn("block font-bold", className)}>
+            <span className="mt-4 block">
+                <span ref={scopeRef} className="block text-foreground text-2xl leading-snug tracking-wide">
                     {wordsArray.map((word, idx) => (
                         <span
                             key={word + idx}
+                            data-word=""
                             ref={(el) => {
                                 if (el) wordElsRef.current[idx] = el;
                             }}
@@ -57,9 +58,9 @@ const TextGenerateEffect = forwardRef<HTMLDivElement, TextGenerateEffectProps>((
                             {word}{" "}
                         </span>
                     ))}
-                </div>
-            </div>
-        </div>
+                </span>
+            </span>
+        </span>
     );
 });
 

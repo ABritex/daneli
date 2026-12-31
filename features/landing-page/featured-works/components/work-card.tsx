@@ -1,22 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { getPlayableVideo, getWorkPoster, getWorkSlug, type Work } from "@/features/works";
-import { TextAnimate } from "@/components/effects";
+import { lazy, Suspense, useRef, useState } from "react";
+import { useInView } from "motion/react";
+import { getPlayableVideo, getWorkPoster, getWorkSlug, type WorkPreview } from "@/features/works";
 import { TagList } from "@/components/ui/tag-list";
 
+const TextAnimate = lazy(() => import("@/components/effects/text-animate").then((mod) => ({ default: mod.TextAnimate })));
+
 type WorkCardProps = {
-    work: Work;
-    onOpen: (event: React.MouseEvent, work: Work) => void;
+    work: WorkPreview;
+    onOpen: (event: React.MouseEvent, work: WorkPreview) => void;
 };
 
 export function WorkCard({ work, onOpen }: WorkCardProps) {
+    const cardRef = useRef<HTMLElement>(null);
+    const near = useInView(cardRef, { once: true, margin: "900px 0px" });
+    const renderText = (text: string) =>
+        near ? (
+            <Suspense fallback={text}>
+                <TextAnimate as="span">{text}</TextAnimate>
+            </Suspense>
+        ) : (
+            text
+        );
     const w = work;
     const [mediaFailed, setMediaFailed] = useState(false);
     const poster = getWorkPoster(w);
     const videoSrc = getPlayableVideo(w);
     return (
         <article
+            ref={cardRef}
             data-work
             data-work-card={getWorkSlug(w)}
             data-poster={poster ?? ""}
@@ -79,7 +92,7 @@ export function WorkCard({ work, onOpen }: WorkCardProps) {
                 data-meta=""
                 className="mt-4 flex flex-wrap items-start gap-x-2 gap-y-1 text-left text-[10px] font-bold uppercase tracking-[0.28em] sm:text-xs sm:tracking-[0.5em]"
                 tags={w.tags}
-                animated
+                renderTag={renderText}
             />
             <h3 className="mt-2 overflow-hidden py-1">
                 <a href={w.href ?? "#"} className="group/title inline-flex w-fit items-center">
@@ -90,7 +103,7 @@ export function WorkCard({ work, onOpen }: WorkCardProps) {
                         >
                             ←
                         </span>
-                        <TextAnimate as="span">{w.name}</TextAnimate>
+                        {renderText(w.name)}
                     </span>
                 </a>
             </h3>

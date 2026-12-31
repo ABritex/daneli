@@ -20,6 +20,7 @@ export type GalleryItem = {
 
 export type Work = {
     id: number;
+    updatedAt?: string;
     name: string;
     tags: string[];
     media: string;
@@ -38,10 +39,12 @@ export type Work = {
     licenseNote?: string;
 };
 
+export type WorkPreview = Pick<Work, "id" | "name" | "href" | "media" | "video" | "tags">;
+
 export const works: Work[] = [];
 
-export function getWorkSlug(work: Work): string {
-    return work.href?.replace("/work/", "") ?? "";
+export function getWorkSlug(work: WorkPreview): string {
+    return work.href?.match(/^\/work\/([^/?#]+)$/)?.[1] ?? "";
 }
 
 export function getWorkBySlug(slug: string): Work | undefined {
@@ -55,7 +58,7 @@ export function isEmbedSrc(src: string) {
 }
 
 // a file the <video> element / WebGL card can actually play, or "" when there is none
-export function getPlayableVideo(work: Work): string {
+export function getPlayableVideo(work: WorkPreview): string {
     if (work.video && !isEmbedSrc(work.video)) return work.video;
     if (work.media && isVideoSrc(work.media)) return work.media;
     return "";
@@ -65,7 +68,7 @@ export function getWorkVideo(work: Work): string {
     return getPlayableVideo(work) || FALLBACK_VIDEO;
 }
 
-export function getWorkPoster(work: Work): string | undefined {
+export function getWorkPoster(work: WorkPreview): string | undefined {
     if (work.media && !isVideoSrc(work.media)) return work.media;
     return undefined;
 }

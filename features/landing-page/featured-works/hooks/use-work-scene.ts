@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { onLoaderReady } from "../lib/on-loader-ready";
 import { useLazyVideos } from "./use-lazy-videos";
-import { initWorkCanvas } from "./use-work-canvas";
+import { MQ_DESKTOP_768, mediaMatches } from "@/lib/media";
 import { initWorkScrollAnimations } from "./use-work-scroll-animations";
 
 // drives the featured works webgl scene
@@ -22,22 +22,25 @@ export function useWorkScene(key: string) {
 
         let teardown: (() => void) | undefined;
 
-        const init = () => {
-            const canvasState = initWorkCanvas(root, canvas);
-            const cleanupScroll = initWorkScrollAnimations(root, canvasState.planes, canvasState.sectionBody);
-            return () => {
-                cleanupScroll();
-                canvasState.cleanup();
-            };
-        };
-
-        // WebGL, textures and ScrollTriggers are created only after the loader is gone,
-        // so the loader animation never competes with shader compilation.
+        let cancelled = false;
         const stop = onLoaderReady(() => {
-            teardown = init();
+            if (!mediaMatches(MQ_DESKTOP_768)) {
+                teardown = initWorkScrollAnimations(root, [], root.querySelector<HTMLElement>("[data-section-body]"));
+                return;
+            }
+            void import("./use-work-canvas").then(({ initWorkCanvas }) => {
+                if (cancelled) return;
+                const canvasState = initWorkCanvas(root, canvas);
+                const cleanupScroll = initWorkScrollAnimations(root, canvasState.planes, canvasState.sectionBody);
+                teardown = () => {
+                    cleanupScroll();
+                    canvasState.cleanup();
+                };
+            });
         });
 
         return () => {
+            cancelled = true;
             stop();
             teardown?.();
         };

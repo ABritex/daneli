@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "motion/react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { ServiceFigure } from "./components/service-figure";
 import { LABEL, SERVICES } from "./data";
@@ -8,6 +9,7 @@ import { SHAPES, toD } from "./lib/shapes";
 
 export function ServicesSection() {
     const ref = useRef<HTMLElement>(null);
+    const near = useInView(ref, { margin: "1200px 0px", once: true });
     const outerRef = useRef<SVGPathElement>(null);
     const innerRef = useRef<SVGPathElement>(null);
     const cur = useRef({ outer: [...SHAPES[0].outer], inner: [...SHAPES[0].inner] });
@@ -15,6 +17,7 @@ export function ServicesSection() {
 
     useGSAP(
         () => {
+            if (!near) return;
             gsap.timeline({
                 scrollTrigger: { trigger: ref.current, start: "top 85%", end: "top 25%", scrub: 1 },
             })
@@ -31,11 +34,13 @@ export function ServicesSection() {
                 .fromTo("[data-title]", { yPercent: 0 }, { yPercent: -115, duration: 0.45, ease: "power3.in", immediateRender: false }, 0.15)
                 .fromTo("[data-shape]", { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.25, duration: 0.6, ease: "power2.in", immediateRender: false }, 0);
         },
-        { scope: ref },
+        { scope: ref, dependencies: [near] },
     );
 
-    // morph the shape when active service changes
+    const lastActive = useRef(active);
     useEffect(() => {
+        if (lastActive.current === active) return;
+        lastActive.current = active;
         const from = { o: [...cur.current.outer], i: [...cur.current.inner] };
         const to = SHAPES[active];
         const p = { v: 0 };

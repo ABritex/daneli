@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import { clamp, damp, scrambleCardTags } from "@/lib/animations";
-import { MQ_DESKTOP_768, MQ_HOVER, MQ_NARROW_900, MQ_REDUCED_MOTION, mediaMatches } from "@/lib/media";
+import { MQ_HOVER, MQ_NARROW_900, MQ_REDUCED_MOTION, mediaMatches } from "@/lib/media";
 import { CAM_DIST, CARD_RADIUS, ENTER_RANGE, ENTER_SCALE, ENTER_SMOOTH, IGNORE_REDUCED_MOTION, SCALE_FROM_TOP } from "../config/scene";
 import { fragmentShader, vertexShader } from "../lib/work-scene-shaders";
 
@@ -32,23 +32,6 @@ const HAS_RVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCa
 
 export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): WorkCanvasState {
     const sectionBody = root.querySelector<HTMLElement>("[data-section-body]");
-
-    /* ------------------ phones: no WebGL, plain <video> cards ------------------
-     the canvas is positioned from JS after the browser has already scrolled the DOM, so on touch
-     devices (compositor-thread scrolling) the cards always trail their titles. the shader effects
-     are off on mobile anyway, so the DOM <video> is both faster and perfectly in sync. */
-    if (!mediaMatches(MQ_DESKTOP_768)) {
-        const prevDisplay = canvas.style.display;
-        canvas.style.display = "none";
-        return {
-            planes: [],
-            sectionBody,
-            reduceMotion: false,
-            cleanup: () => {
-                canvas.style.display = prevDisplay;
-            },
-        };
-    }
 
     const medias = Array.from(root.querySelectorAll<HTMLElement>("[data-media]"));
 

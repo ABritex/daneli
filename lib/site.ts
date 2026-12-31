@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 
 export const siteConfig = {
     name: "DanEli",
-    title: "DanEli | Creative Generalist",
-    description: "Portfolio of Elijah Daniel V. Reyes, a creative generalist specializing in cinematography, 3D motion, VFX, and visual storytelling.",
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://dan-eli.vercel.app",
+    title: "DanEli | Elijah Daniel Reyes – 3D Motion, VFX & Film",
+    description: "Elijah Daniel V. Reyes (DanEli) is a creative generalist in Parañaque, Philippines. Explore his 3D animation, motion graphics, VFX and cinematography.",
+    url: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://dan-eli.vercel.app").origin,
+    locale: "en_PH",
     ogImage: "/opengraph-image",
     creator: "Elijah Daniel V. Reyes",
     email: "danelidevr@gmail.com",
@@ -18,29 +19,14 @@ type PageMetadataOptions = {
     path: string;
     image?: string;
     imageAlt?: string;
-    imageWidth?: number;
-    imageHeight?: number;
-    socialDescription?: string;
-    type?: "website" | "article";
 };
 
-export function createPageMetadata({
-    title,
-    description,
-    path,
-    image = siteConfig.ogImage,
-    imageAlt = `${siteConfig.name} portfolio`,
-    imageWidth,
-    imageHeight,
-    socialDescription = description,
-    type,
-}: PageMetadataOptions): Metadata {
-    const socialTitle = `${title} | ${siteConfig.name}`;
+export function createPageMetadata({ title, description, path, image = siteConfig.ogImage, imageAlt = `${siteConfig.name} portfolio` }: PageMetadataOptions): Metadata {
+    const socialTitle = path === "/" ? title : `${title} | ${siteConfig.name}`;
     const imageEntry = {
         url: image,
         alt: imageAlt,
-        ...(imageWidth ? { width: imageWidth } : {}),
-        ...(imageHeight ? { height: imageHeight } : {}),
+        ...(image === siteConfig.ogImage ? { width: 1200, height: 630 } : {}),
     };
 
     return {
@@ -50,16 +36,18 @@ export function createPageMetadata({
             canonical: path,
         },
         openGraph: {
-            ...(type ? { type } : {}),
+            type: "website",
+            siteName: siteConfig.name,
+            locale: siteConfig.locale,
             title: socialTitle,
-            description: socialDescription,
-            url: path,
+            description,
+            url: absoluteUrl(path),
             images: [imageEntry],
         },
         twitter: {
             card: "summary_large_image",
             title: socialTitle,
-            description: socialDescription,
+            description,
             images: [image],
         },
     };

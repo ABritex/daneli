@@ -9,7 +9,7 @@ export function ProjectsSection({ projects }: Props) {
         <section className="mx-auto w-full max-w-7xl py-20 md:py-28">
             <div className="grid grid-cols-1 gap-10 border-t border-foreground/15 pt-10 md:grid-cols-12 md:gap-8">
                 <div className="md:col-span-3">
-                    <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Projects</p>
+                    <h2 className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Projects</h2>
                 </div>
                 <div className="space-y-12 md:col-span-9">
                     {groupByPeriod(projects).map((g) => (

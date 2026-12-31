@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/seo/json-ld";
-import { getWorkSlug, proxyMedia } from "@/features/works";
+import { PageSchema } from "@/components/seo/page-schema";
+import { projectSummary } from "@/lib/project-summaries";
+import { getWorkPoster, getWorkSlug, proxyMedia, type Work } from "@/features/works";
 import { WorkPage } from "@/features/work-page";
 import { getWorkBySlug, getWorks } from "@/lib/db-content";
 import { workRights } from "@/lib/licensing";
-import { createPageMetadata, siteConfig } from "@/lib/site";
+import { absoluteUrl, createPageMetadata, siteConfig } from "@/lib/site";
 
 // needs the param resolved before nav finishes for the morph
 export const instant = false;
@@ -16,6 +17,13 @@ export async function generateStaticParams() {
     if (params.length > 0) return params;
     // Fallback so Cache Components build validation passes when DB has no works yet
     return [{ slug: "placeholder" }];
+}
+
+function previewImage(work: Work) {
+    const still = getWorkPoster(work) ?? work.gallery.find(({ url, caption }) =>
+        /\.(webp|png|jpe?g)(?:\?|$)/i.test(url) && !/reference|inspiration/i.test(caption),
+    )?.url;
+    return still ? proxyMedia(still) : siteConfig.ogImage;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -30,12 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     }
 
     return createPageMetadata({
-        title: work.name,
-        description: work.description,
+        title: work.name.length > 34 || !work.tags[0] ? work.name : `${work.name} – ${work.tags[0]}`,
+        description: projectSummary(slug, work),
         path: `/work/${slug}`,
-        image: work.media ? proxyMedia(work.media) : siteConfig.ogImage,
+        image: previewImage(work),
         imageAlt: work.name,
-        type: "article",
     });
 }
 
@@ -44,14 +51,18 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     if (slug === "placeholder") notFound();
     const [work, allWorks] = await Promise.all([getWorkBySlug(slug), getWorks()]);
     if (!work) notFound();
+    const path = `/work/${slug}`;
+    const description = work.description.trim() || projectSummary(slug, work);
     const jsonLd = {
-        "@context": "https://schema.org",
+        "@id": absoluteUrl(`${path}#work`),
         "@type": "CreativeWork",
         name: work.name,
-        description: work.description,
-        image: work.media ? new URL(proxyMedia(work.media), siteConfig.url).toString() : undefined,
-        url: new URL(`/work/${slug}`, siteConfig.url).toString(),
+        description,
+        image: absoluteUrl(previewImage(work)),
+        url: absoluteUrl(path),
+        keywords: work.tags,
         author: {
+            "@id": absoluteUrl("/#person"),
             "@type": "Person",
             name: siteConfig.creator,
         },
@@ -64,8 +75,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
     return (
         <>
-            <JsonLd data={jsonLd} />
-            <WorkPage work={work} allWorks={allWorks} />
+            <PageSchema path={path} name={work.name} mainEntity={jsonLd} />
+            <WorkPage work={{ ...work, description }} allWorks={allWorks} />
         </>
     );
 }
