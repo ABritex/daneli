@@ -1,5 +1,6 @@
 "use client";
 
+import { PrivacyNotice } from "@/components/site/privacy-notice";
 import { workRights } from "@/lib/licensing";
 import { CONTACT_EMAIL, TIMEZONE_LABEL } from "../config";
 import { useLocalTime } from "../hooks/use-local-time";
@@ -60,7 +61,9 @@ export function ContactFooter({ active }: { active: boolean }) {
                 </div>
 
                 <div data-footer-item className="col-span-1 md:col-span-1 md:text-right">
-                    <p>{workRights.siteNotice}</p>
+                    <div>
+                        {workRights.siteNotice} <PrivacyNotice email={CONTACT_EMAIL} />
+                    </div>
                     <p className="text-foreground">
                         Built by{" "}
                         <a href="https://nixs-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-70">

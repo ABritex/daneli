@@ -1,5 +1,6 @@
 "use client";
 
+import { youtubeThumbnail } from "@/lib/youtube-thumbnail";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { GalleryMedia } from "./components/gallery-media";
@@ -156,7 +157,9 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
 
                     <p {...{ [FADE_ATTR]: "" }} className="mt-8 max-w-[26rem] border-t border-foreground/10 pt-4 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
                         {workRights.notice(resolved.year, resolved.ownership, resolved.licenseNote)}{" "}
-                        <a href="/contact" className="underline underline-offset-4 hover:text-foreground">Rights enquiries</a>
+                        <a href="/contact" className="underline underline-offset-4 hover:text-foreground">
+                            Rights enquiries
+                        </a>
                     </p>
                 </section>
 
@@ -222,9 +225,15 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                                             );
                                         }
                                         return (
-                                            <button type="button" onClick={() => setPlayingVideo(true)} aria-label="Play video" className="group absolute inset-0 h-full w-full cursor-pointer">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPlayingVideo(true)}
+                                                aria-label="Play video on YouTube"
+                                                title="Play video on YouTube"
+                                                className="group absolute inset-0 h-full w-full cursor-pointer"
+                                            >
                                                 <img
-                                                    src={`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`}
+                                                    src={youtubeThumbnail(ytMatch[1])}
                                                     alt=""
                                                     className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-300 group-hover:opacity-100"
                                                 />

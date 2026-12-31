@@ -62,7 +62,7 @@ export function ResumePage({ resume }: ResumePageProps) {
                             </div>
                         ) : null}
                         <div className="print:hidden">
-                            <ResumeDownloadButton resume={resume} />
+                            <ResumeDownloadButton name={displayName} />
                         </div>
                     </div>
                 </div>

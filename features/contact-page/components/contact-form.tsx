@@ -1,5 +1,6 @@
 "use client";
 
+import { PrivacyNotice } from "@/components/site/privacy-notice";
 import { useState } from "react";
 
 type Props = {
@@ -12,6 +13,7 @@ export function ContactForm({ email }: Props) {
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        if (status === "loading") return;
         setStatus("loading");
         setMessageText("");
         const form = e.currentTarget;
@@ -45,8 +47,10 @@ export function ContactForm({ email }: Props) {
 
     return (
         <div>
-            <p className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">Send a message</p>
-            <form className="mt-8 space-y-10" onSubmit={handleSubmit}>
+            <div className="font-screener text-[10px] uppercase tracking-[0.32em] text-foreground/45">
+                Send a message <PrivacyNotice email={email} />
+            </div>
+            <form method="post" action="/api/contact" className="mt-8 space-y-10" onSubmit={handleSubmit}>
                 {/* Honeypot */}
                 <div className="absolute left-[-9999px]" aria-hidden="true">
                     <label>

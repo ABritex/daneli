@@ -52,7 +52,13 @@ export function ReelsVideo({ frameRef, url }: { frameRef: RefObject<HTMLDivEleme
                     ) : (
                         /* click-to-play facade: YouTube only loads when someone presses play, so it never
                  competes with the WebGL scene for bandwidth or main-thread time */
-                        <button type="button" onClick={() => setPlaying(true)} aria-label="Play video" className="group absolute inset-0 h-full w-full cursor-pointer">
+                        <button
+                            type="button"
+                            onClick={() => setPlaying(true)}
+                            aria-label="Play video on YouTube"
+                            title="Play video on YouTube"
+                            className="group absolute inset-0 h-full w-full cursor-pointer"
+                        >
                             <Image
                                 src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
                                 alt=""

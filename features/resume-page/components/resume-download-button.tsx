@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { ResumeData } from "../lib/resume-pdf";
 
 const slug = (s: string) =>
     s
@@ -10,7 +9,7 @@ const slug = (s: string) =>
         .trim()
         .replace(/\s+/g, "_");
 
-export function ResumeDownloadButton({ resume }: { resume: ResumeData }) {
+export function ResumeDownloadButton({ name }: { name: string }) {
     const [state, setState] = useState<"idle" | "busy" | "error">("idle");
 
     const download = async () => {
@@ -19,22 +18,19 @@ export function ResumeDownloadButton({ resume }: { resume: ResumeData }) {
         try {
             const res = await fetch("/api/resume/pdf", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ resume }),
             });
             if (!res.ok) throw new Error(`PDF generation failed: ${res.status}`);
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `${slug(resume.profile.name || "Resume")}_Resume.pdf`;
+            a.download = `${slug(name)}_Resume.pdf`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
             setState("idle");
-        } catch (err) {
-            console.error("[resume] pdf failed", err);
+        } catch {
             setState("error");
         }
     };

@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/refs, react-hooks/purity, react-hooks/preserve-manual-memoization */
 "use client";
 
+import { youtubeThumbnail } from "@/lib/youtube-thumbnail";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -268,6 +269,7 @@ const Masonry = ({
     const [ghosts, setGhosts] = useState<Ghost[]>([]);
     const [openId, setOpenId] = useState<string | null>(null);
     const [closing, setClosing] = useState(false);
+    const [activeEmbed, setActiveEmbed] = useState<string | null>(null);
     const [playingYt, setPlayingYt] = useState<Set<string>>(new Set());
 
     const settings = {
@@ -803,6 +805,7 @@ const Masonry = ({
             event.preventDefault();
             tokenRef.current += 1;
             setClosing(false);
+            setActiveEmbed(ytId);
             setOpenId(keyOf(item));
         }
     };
@@ -870,6 +873,7 @@ const Masonry = ({
     const stepBox = (direction: number) => {
         if (!openItem || closing || ordered.length < 2) return;
         const next = ordered[(openIndex + direction + ordered.length) % ordered.length];
+        setActiveEmbed(null);
         setOpenId(keyOf(next));
     };
 
@@ -971,9 +975,11 @@ const Masonry = ({
             {ordered.map((item, index) => {
                 const tile = layout?.tiles[index];
                 const id = keyOf(item);
-                const label = item.title || item.alt || undefined;
+                const video = getYouTubeId(item.video || item.img);
+                const label = video ? `Play ${item.title || item.alt || "video"} on YouTube` : item.title || item.alt || undefined;
                 const shared = {
                     className: CARD,
+                    title: video ? label : undefined,
                     "data-card": "",
                     onClick: (event: ReactMouseEvent<HTMLElement>) => onCardClick(event, item, index),
                     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, id),
@@ -1007,7 +1013,7 @@ const Masonry = ({
                                         <>
                                             <img
                                                 className={IMAGE}
-                                                src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
+                                                src={youtubeThumbnail(ytId)}
                                                 alt={item.alt ?? item.title ?? "YouTube video"}
                                                 draggable={false}
                                                 decoding="async"
@@ -1137,7 +1143,7 @@ const Masonry = ({
                             const ytId = getYouTubeId(src);
                             const isVideoFile = !!ghost.item.video || VIDEO_EXT.test(src);
                             if (ytId) {
-                                return <img className={IMAGE} src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`} alt="" data-loaded="" draggable={false} />;
+                                return <img className={IMAGE} src={youtubeThumbnail(ytId)} alt="" data-loaded="" draggable={false} />;
                             }
                             return isVideoFile ? (
                                 <video className={IMAGE} src={src} autoPlay muted loop playsInline data-loaded="" />
@@ -1157,6 +1163,25 @@ const Masonry = ({
                             const src = openItem.video || openItem.img;
                             const ytId = getYouTubeId(src);
                             const isVideoFile = !!openItem.video || VIDEO_EXT.test(src);
+                            // Arrowing through artwork shouldn't start an external player.
+                            if (ytId && activeEmbed !== ytId) {
+                                return (
+                                    <button
+                                        type="button"
+                                        aria-label="Play video on YouTube"
+                                        title="Play video on YouTube"
+                                        className={BOX_IMAGE}
+                                        data-box-image=""
+                                        onClick={() => setActiveEmbed(ytId)}
+                                        style={{
+                                            width: box.width, height: box.height, left: box.left, top: box.top,
+                                            borderRadius: 6, background: `center / cover url("${youtubeThumbnail(ytId)}")`, cursor: "pointer",
+                                        }}
+                                    >
+                                        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white" aria-hidden="true">▶</span>
+                                    </button>
+                                );
+                            }
                             if (ytId) {
                                 return (
                                     <iframe

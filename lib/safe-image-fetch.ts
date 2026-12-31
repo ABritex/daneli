@@ -1,3 +1,5 @@
+import { readLimited } from "./read-limited";
+
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
 
@@ -17,8 +19,6 @@ function allowedHosts() {
     return hosts;
 }
 
-const allowAllHttps = () => process.env.RESUME_PHOTO_ALLOW_ALL_HTTPS === "1" || allowedHosts().has("*");
-
 // block loopback/link-local/private ranges + cloud metadata
 function isPrivateHost(hostname: string) {
     const host = hostname.toLowerCase();
@@ -30,71 +30,29 @@ function isPrivateHost(hostname: string) {
     if (!match) return false;
     const a = Number(match[1]);
     const b = Number(match[2]);
-    return (
-        a === 0 ||
-        a === 10 ||
-        a === 127 ||
-        (a === 169 && b === 254) ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168)
-    );
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
-function hostAllowed(target: URL, requestUrl: string) {
-    if (isPrivateHost(target.hostname)) return false;
-    if (target.origin === new URL(requestUrl).origin) return true;
-    return allowAllHttps() || allowedHosts().has(target.hostname.toLowerCase());
-}
-
-// fetch an image for the pdf. no redirects off the allowlist and a hard size cap
-export async function fetchImageAsDataUrl(rawUrl: string, requestUrl: string): Promise<string | null> {
-    let target: URL;
+// Fetch only the configured HTTPS origin. Never inherit the request Host or follow redirects.
+export async function fetchImageAsDataUrl(rawUrl: string): Promise<string | null> {
+    if (!rawUrl) return null;
     try {
-        target = new URL(rawUrl);
+        const target = new URL(rawUrl);
+        if (target.protocol !== "https:" || target.port || target.username || target.password || isPrivateHost(target.hostname) || !allowedHosts().has(target.hostname)) return null;
+
+        const res = await fetch(target, {
+            redirect: "error",
+            cache: "no-store",
+            signal: AbortSignal.timeout(8000),
+        });
+        const type = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+        if (!res.ok || !IMAGE_TYPES.has(type) || Number(res.headers.get("content-length")) > MAX_BYTES) {
+            await res.body?.cancel();
+            return null;
+        }
+        const buffer = await readLimited(res, MAX_BYTES);
+        return buffer?.length ? `data:${type};base64,${buffer.toString("base64")}` : null;
     } catch {
         return null;
     }
-    if (!["http:", "https:"].includes(target.protocol)) return null;
-
-    try {
-        for (let hop = 0; hop < 3; hop++) {
-            if (!hostAllowed(target, requestUrl)) return null;
-
-            const res = await fetch(target, {
-                redirect: "manual",
-                cache: "no-store",
-                signal: AbortSignal.timeout(8000),
-            });
-
-            if (res.status >= 300 && res.status < 400) {
-                const location = res.headers.get("location");
-                if (!location) return null;
-                target = new URL(location, target);
-                if (!["http:", "https:"].includes(target.protocol)) return null;
-                continue;
-            }
-            if (!res.ok) {
-                console.warn("[safe-image] fetch not ok", res.status, target.hostname);
-                return null;
-            }
-
-            const type = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
-            if (!IMAGE_TYPES.has(type)) {
-                console.warn("[safe-image] unsupported type", type || "(none)", target.hostname);
-                return null;
-            }
-
-            const declared = Number(res.headers.get("content-length") ?? 0);
-            if (declared > MAX_BYTES) return null;
-
-            const buffer = Buffer.from(await res.arrayBuffer());
-            if (buffer.byteLength > MAX_BYTES) return null;
-
-            return `data:${type};base64,${buffer.toString("base64")}`;
-        }
-    } catch (err) {
-        console.warn("[safe-image] fetch failed", target.hostname, err);
-    }
-
-    return null;
 }

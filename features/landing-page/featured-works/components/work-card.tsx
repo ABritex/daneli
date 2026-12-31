@@ -53,7 +53,7 @@ export function WorkCard({ work, onOpen }: WorkCardProps) {
                         className="absolute inset-0 h-full w-full object-cover"
                         onError={(e) => {
                             const v = e.currentTarget;
-                            console.warn("[WorkCard] video failed", { work: w.name, src: v.currentSrc || v.dataset.src, code: v.error?.code });
+                            console.warn("[WorkCard] video failed", { code: v.error?.code });
                             if (v.crossOrigin) {
                                 v.crossOrigin = null;
                                 v.removeAttribute("crossorigin");
@@ -74,7 +74,7 @@ export function WorkCard({ work, onOpen }: WorkCardProps) {
                         className="absolute inset-0 h-full w-full object-cover"
                         onError={(e) => {
                             const img = e.currentTarget;
-                            console.warn("[WorkCard] image failed", { work: w.name, src: img.currentSrc || poster });
+                            console.warn("[WorkCard] image failed");
                             if (img.crossOrigin) {
                                 img.crossOrigin = null;
                                 img.removeAttribute("crossorigin");

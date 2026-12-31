@@ -5,11 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -24,8 +29,8 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit
 
-      - name: Test project credits
-        run: bun test lib/licensing.test.mjs
+      - name: Test project credits and request protections
+        run: bun test lib/licensing.test.mjs lib/security.test.mjs
 
       - name: Build
         run: bun run build

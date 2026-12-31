@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import type { ResumeData } from "@/features/resume-page/lib/resume-pdf";
-import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { getResumeData } from "@/lib/db-content";
+import { clientIp, createRateLimiter, crossSite } from "@/lib/rate-limit";
 import { fetchImageAsDataUrl } from "@/lib/safe-image-fetch";
 
-const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
-const MAX_BODY = 256_000;
+const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5, total: 60 });
 
 export async function POST(req: Request) {
+    if (process.env.DISABLE_PDF === "1") return NextResponse.json({ error: "Temporarily unavailable." }, { status: 503 });
+    if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     try {
         const limit = limiter.check(clientIp(req));
         if (!limit.ok) {
@@ -16,30 +17,12 @@ export async function POST(req: Request) {
             );
         }
 
-        const declared = Number(req.headers.get("content-length") ?? 0);
-        if (declared > MAX_BODY) {
-            return NextResponse.json({ error: "Resume data is too large." }, { status: 413 });
+        // Use only the public read model, even when an older client posts a payload.
+        const resume = await getResumeData();
+        if (!resume.profile.name && !resume.experiences.length && !resume.education.length) {
+            return NextResponse.json({ error: "Resume unavailable." }, { status: 503 });
         }
-
-        const raw = await req.text().catch(() => "");
-        if (raw.length > MAX_BODY) {
-            return NextResponse.json({ error: "Resume data is too large." }, { status: 413 });
-        }
-
-        let body: { resume?: ResumeData } | null = null;
-        try {
-            body = JSON.parse(raw) as { resume?: ResumeData };
-        } catch {
-            return NextResponse.json({ error: "Invalid resume data" }, { status: 400 });
-        }
-
-        const resume = body?.resume;
-        if (!resume || typeof resume !== "object" || !resume.profile || typeof resume.profile !== "object") {
-            return NextResponse.json({ error: "Invalid resume data" }, { status: 400 });
-        }
-
-        const photoUrl = typeof resume.profile.photoUrl === "string" ? resume.profile.photoUrl.trim() : "";
-        const photoDataUrl = photoUrl && /^https?:\/\//i.test(photoUrl) ? await fetchImageAsDataUrl(photoUrl, req.url) : null;
+        const photoDataUrl = await fetchImageAsDataUrl(resume.profile.photoUrl);
 
         const { createResumeElement } = await import("@/features/resume-page/lib/resume-pdf");
         const { pdf } = await import("@react-pdf/renderer");
@@ -59,8 +42,8 @@ export async function POST(req: Request) {
                 "Cache-Control": "no-store",
             },
         });
-    } catch (e) {
-        console.error("[resume-pdf api] failed", e);
+    } catch {
+        console.error("[resume-pdf api] failed");
         return NextResponse.json({ error: "Failed to generate PDF" }, { status: 500 });
     }
 }

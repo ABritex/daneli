@@ -1,37 +1,57 @@
-import type { NextRequest } from "next/server";
+import { createHmac, randomBytes } from "node:crypto";
 
-type Bucket = { count: number; resetAt: number };
+const salt = randomBytes(32);
 
-export function createRateLimiter({ windowMs, max }: { windowMs: number; max: number }) {
-    const buckets = new Map<string, Bucket>();
+// Per warm process only. A single fixed window bounds both memory and total work.
+export function createRateLimiter({ windowMs, max, total }: { windowMs: number; max: number; total: number }) {
+    const counts = new Map<string, number>();
+    let timer: NodeJS.Timeout | undefined;
+    let remaining = total;
+    let resetAt = 0;
+
+    function reset() {
+        counts.clear();
+        remaining = total;
+        resetAt = 0;
+    }
 
     return {
-        check(key: string) {
+        check(identity: string) {
             const now = Date.now();
-            const bucket = buckets.get(key);
-
-            if (!bucket || bucket.resetAt <= now) {
-                buckets.set(key, { count: 1, resetAt: now + windowMs });
-                if (buckets.size > 1000) {
-                    for (const [k, b] of buckets) {
-                        if (b.resetAt <= now) buckets.delete(k);
-                    }
-                }
-                return { ok: true as const, retryAfter: 0 };
+            if (now >= resetAt) {
+                reset();
+                resetAt = now + windowMs;
+                clearTimeout(timer);
+                timer = setTimeout(reset, windowMs);
+                timer.unref();
             }
-
-            bucket.count += 1;
-            if (bucket.count > max) {
-                return { ok: false as const, retryAfter: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+            const key = createHmac("sha256", salt).update(identity).digest("hex");
+            const used = counts.get(key) ?? 0;
+            if (used >= max || remaining === 0) {
+                return { ok: false, retryAfter: Math.max(1, Math.ceil((resetAt - now) / 1000)) };
             }
-            return { ok: true as const, retryAfter: 0 };
+            counts.set(key, used + 1);
+            remaining--;
+            return { ok: true, retryAfter: 0 };
         },
     };
 }
 
-// vercel overwrites x-forwarded-for so the first hop is the client there
-export function clientIp(req: NextRequest | Request) {
-    const xff = req.headers.get("x-forwarded-for");
-    if (xff) return xff.split(",")[0]?.trim() || "unknown";
-    return req.headers.get("x-real-ip") || "unknown";
+export function crossSite(req: Request) {
+    const origin = req.headers.get("origin");
+    if (req.headers.get("sec-fetch-site") === "cross-site") return true;
+    if (origin === null) return false;
+
+    // Next can reconstruct req.url with an internal hostname behind a reverse proxy.
+    // Compare the browser's serialized Origin with the actual HTTP Host, including its port.
+    const url = new URL(req.url);
+    const host = req.headers.get("host") ?? url.host;
+    const protocol = process.env.VERCEL === "1" ? "https:" : url.protocol;
+    return origin !== `${protocol}//${host}`;
+}
+
+// Only trust forwarding information supplied by the deployment platform.
+export function clientIp(req: Request) {
+    if (process.env.VERCEL !== "1") return "local";
+    return req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }

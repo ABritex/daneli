@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
+import { readLimited } from "@/lib/read-limited";
 import nodemailer from "nodemailer";
-import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { clientIp, createRateLimiter, crossSite } from "@/lib/rate-limit";
 
-const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
+const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5, total: 30 });
 const MAX_BODY = 20_000;
 const MAX_LEN = { name: 80, email: 254, message: 5000 };
 
 export async function POST(req: Request) {
+    if (process.env.DISABLE_CONTACT === "1") return NextResponse.json({ error: "Temporarily unavailable." }, { status: 503 });
+    if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     try {
         const limit = limiter.check(clientIp(req));
         if (!limit.ok) {
@@ -16,14 +19,17 @@ export async function POST(req: Request) {
             );
         }
 
-        const raw = await req.text().catch(() => "");
-        if (raw.length > MAX_BODY) {
+        if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+            return NextResponse.json({ error: "Expected JSON." }, { status: 415 });
+        }
+        const raw = await readLimited(req, MAX_BODY);
+        if (raw === null) {
             return NextResponse.json({ error: "Message is too long." }, { status: 413 });
         }
 
         let parsed: unknown = null;
         try {
-            parsed = JSON.parse(raw);
+            parsed = JSON.parse(raw.toString("utf8"));
         } catch {
             return NextResponse.json({ error: "Invalid request." }, { status: 400 });
         }
@@ -46,7 +52,7 @@ export async function POST(req: Request) {
         if (name.length > MAX_LEN.name || email.length > MAX_LEN.email || message.length > MAX_LEN.message) {
             return NextResponse.json({ error: "One of the fields is too long." }, { status: 400 });
         }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)) {
             return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
         }
 
@@ -61,27 +67,29 @@ export async function POST(req: Request) {
 
         const transporter = nodemailer.createTransport({
             service: "gmail",
+            connectionTimeout: 8000,
+            greetingTimeout: 8000,
+            socketTimeout: 12000,
+            disableFileAccess: true,
+            disableUrlAccess: true,
             auth: {
                 user: gmailUser,
                 pass: gmailPass,
             },
         });
 
-        // keep user input out of the header
-        const displayName = name.replace(/["<>]/g, "").trim() || "Website visitor";
-
         await transporter.sendMail({
-            from: `"${displayName}" <${gmailUser}>`,
-            replyTo: email,
+            from: { name: "DanEli Portfolio", address: gmailUser },
+            replyTo: { name: "", address: email },
             to: toEmail,
-            subject: `Portfolio contact from ${displayName}`,
+            subject: "DanEli portfolio enquiry",
             text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
             html: `<p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
         });
 
         return NextResponse.json({ ok: true });
-    } catch (err) {
-        console.error("Contact form error:", err);
+    } catch {
+        console.error("[contact] delivery failed");
         return NextResponse.json({ error: "Failed to send message. Please try again later." }, { status: 500 });
     }
 }
