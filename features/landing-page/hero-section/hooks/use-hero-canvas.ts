@@ -839,6 +839,8 @@ export function useHeroCanvas({ canvasRef, stageRef, wrapperRef, heroOverlayRef,
             clearWall();
             for (const tex of new Set(textures)) tex.dispose();
             scene.clear();
+            // The home canvas can survive a project visit with its previous upload flags.
+            renderer?.resetState();
             renderer?.dispose();
             renderer = null;
         };

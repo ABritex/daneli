@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { MQ_DESKTOP_768, mediaMatches } from "@/lib/media";
+import { WORK_OVERLAY_ATTR, WORK_RESTORED_EVENT } from "@/features/works/constants";
 import { onLoaderReady } from "../lib/on-loader-ready";
 
 const RETRY_MS = 600;
@@ -42,6 +43,7 @@ export function useLazyVideos(rootRef: RefObject<HTMLElement | null>, key?: stri
         let playIO: IntersectionObserver | null = null;
         let unloadIO: IntersectionObserver | null = null;
         let timer = 0;
+        const listeners = new AbortController();
 
         const resume = () => {
             if (document.hidden) return;
@@ -54,38 +56,34 @@ export function useLazyVideos(rootRef: RefObject<HTMLElement | null>, key?: stri
         const stop = onLoaderReady(() => {
             const videos = Array.from(root.querySelectorAll<HTMLVideoElement>("video"));
 
-            // play while (nearly) visible. phones decode with far fewer hardware decoders, so no margin there
-            playIO = new IntersectionObserver(
-                (entries) => {
-                    for (const entry of entries) {
-                        const v = entry.target as HTMLVideoElement;
-                        if (entry.isIntersecting) {
-                            wanted.add(v);
-                            ensureSrc(v);
-                            tryPlay(v);
-                        } else {
-                            wanted.delete(v);
-                            v.pause();
-                        }
-                    }
-                },
-                { rootMargin: mobile ? "0px" : "200px 0px", threshold: 0.01 },
-            );
+            const margin = mobile ? 0 : 200;
+            // Next reuses the home DOM. An observer entry queued at scrollY=0 can arrive
+            // after the cards are back in view. Both observers must use the same live bounds.
+            const syncVideo = (v: HTMLVideoElement) => {
+                const rect = v.getBoundingClientRect();
+                if (!rect.height || !rect.width) return;
+                if (rect.bottom >= -margin && rect.top <= window.innerHeight + margin) {
+                    wanted.add(v);
+                    ensureSrc(v);
+                    tryPlay(v);
+                    return;
+                }
 
-            // free the decoder + buffers once a card is well away from the viewport
-            unloadIO = new IntersectionObserver(
-                (entries) => {
-                    for (const entry of entries) {
-                        const v = entry.target as HTMLVideoElement;
-                        if (!entry.isIntersecting && hasSrc(v)) {
-                            wanted.delete(v);
-                            unload(v);
-                        }
-                    }
-                },
-                { rootMargin: "120% 0px", threshold: 0 },
-            );
+                wanted.delete(v);
+                v.pause();
+                const far = rect.bottom <= -window.innerHeight * 1.2 || rect.top >= window.innerHeight * 2.2;
+                // Keep the decoded frames through the temporary jump to the top of the page.
+                if (far && hasSrc(v) && !document.querySelector(`[${WORK_OVERLAY_ATTR}]`)) unload(v);
+            };
+            const onIntersection: IntersectionObserverCallback = (entries) => {
+                for (const entry of entries) syncVideo(entry.target as HTMLVideoElement);
+            };
+            playIO = new IntersectionObserver(onIntersection, { rootMargin: `${margin}px 0px`, threshold: 0 });
+            unloadIO = new IntersectionObserver(onIntersection, { rootMargin: "120% 0px", threshold: 0 });
 
+            // A restored card may never cross an observer threshold again until the user scrolls.
+            const syncViewport = () => videos.forEach(syncVideo);
+            window.addEventListener(WORK_RESTORED_EVENT, syncViewport, { signal: listeners.signal });
             videos.forEach((v) => {
                 playIO!.observe(v);
                 unloadIO!.observe(v);
@@ -112,6 +110,8 @@ export function useLazyVideos(rootRef: RefObject<HTMLElement | null>, key?: stri
             window.removeEventListener("pageshow", resume);
             playIO?.disconnect();
             unloadIO?.disconnect();
+            listeners.abort();
+            wanted.forEach((v) => v.pause());
             wanted.clear();
         };
     }, [rootRef, key]); // key: re-scan the <video>s when the works list changes

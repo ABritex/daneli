@@ -9,6 +9,7 @@ export const CARD_HOVER_SAMPLE = 0.08;
 export const FADE_ATTR = "data-work-fade";
 
 export const REVEAL_EVENT = "work:reveal";
+export const WORK_RESTORED_EVENT = "work:restored";
 
 export const WORK_ATTR = "data-work";
 export const WORK_CARD_ATTR = "data-work-card";

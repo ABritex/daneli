@@ -50,6 +50,7 @@ export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): Wo
     }
 
     const planes: Plane[] = [];
+    const listeners = new AbortController();
     const canHover = mediaMatches(MQ_HOVER);
     const narrow = mediaMatches(MQ_NARROW_900);
     let tick: ((time: number, deltaMs: number) => void) | null = null;
@@ -212,17 +213,18 @@ export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): Wo
                     hover.tmx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
                     hover.tmy = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
                 };
+                const options = { signal: listeners.signal };
                 el.addEventListener("pointerenter", (e) => {
                     hover.target = 1;
                     setMouse(e);
                     scrambleCardTags(card);
-                });
-                el.addEventListener("pointermove", setMouse);
+                }, options);
+                el.addEventListener("pointermove", setMouse, options);
                 el.addEventListener("pointerleave", () => {
                     hover.target = 0;
                     hover.tmx = 0;
                     hover.tmy = 0;
-                });
+                }, options);
             }
         });
 
@@ -257,6 +259,8 @@ export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): Wo
                 // frame), so a loop restart, a seek or an unload never flashes the poster or a blank card
                 const videoOk = p.video ? p.video.readyState >= 2 : false;
                 if (videoOk && p.video) {
+                    // A cached, paused frame may predate the new VideoTexture callback.
+                    if (!p.hasFrame) p.tex.needsUpdate = true;
                     p.hasFrame = true;
                     if (p.video.videoWidth) p.aspect = p.video.videoWidth / p.video.videoHeight;
                     if (!p.corsChecked) {
@@ -370,6 +374,7 @@ export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): Wo
         sectionBody,
         reduceMotion,
         cleanup: () => {
+            listeners.abort();
             if (tick) gsap.ticker.remove(tick);
             if (onResize) window.removeEventListener("resize", onResize);
             canvas.style.visibility = "";
@@ -382,7 +387,10 @@ export function initWorkCanvas(root: HTMLElement, canvas: HTMLCanvasElement): Wo
                 p.el.style.transform = "";
                 p.el.style.opacity = "";
             });
+            planes.length = 0;
             geometry.dispose();
+            // Next retains the canvas. Reset pixel-store flags before Three reuses its context.
+            renderer?.resetState();
             renderer?.dispose();
         },
     };

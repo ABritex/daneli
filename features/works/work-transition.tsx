@@ -3,10 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { gsap } from "gsap";
-import { FADE_ATTR, PAGE_BG, REVEAL_EVENT, WORK_CARD_ATTR, WORK_MEDIA_ATTR, WORK_REVEALED_ATTR, WORK_TRANSITIONING_ATTR } from "./constants";
+import { FADE_ATTR, PAGE_BG, REVEAL_EVENT, WORK_CARD_ATTR, WORK_MEDIA_ATTR, WORK_RESTORED_EVENT, WORK_REVEALED_ATTR, WORK_TRANSITIONING_ATTR } from "./constants";
 import { drawFrameLines, hideFrameLines } from "./lib/frame-lines";
 import { lenis, setScroll } from "./lib/lenis";
-import { cardZoom, clearCardTransitionState, fullRect, makeOverlay, nextFrames, primeCardVideo, rectSettled, videoReady, type Overlay } from "./lib/work-overlay";
+import { cardZoom, clearCardTransitionState, fullRect, makeOverlay, nextFrames, type Overlay } from "./lib/work-overlay";
 
 // card <-> page morph. open grows card to fullscreen, close shrinks it back.
 
@@ -292,19 +292,22 @@ export function WorkTransitionProvider({ children }: { children: React.ReactNode
             l.overlay = ov;
 
             (async () => {
-                await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 600))]);
-                await nextFrames(2);
+                // Restore before the first observer delivery. The morph already tracks layout shifts.
                 setScroll(l.scrollY);
 
                 let card: HTMLElement | null = null;
                 let media: HTMLElement | null = null;
                 // works come from the database, so on a fresh home mount the cards may take a moment to exist
-                for (let i = 0; i < 360 && !(card && media); i++) {
+                const deadline = performance.now() + 1500;
+                while (performance.now() < deadline && !(card && media)) {
+                    if (!ov.el.isConnected) return;
                     card = document.querySelector<HTMLElement>(`[${WORK_CARD_ATTR}="${l.slug}"]`);
                     media = card?.querySelector<HTMLElement>(`[${WORK_MEDIA_ATTR}]`) ?? null;
                     if (!(card && media)) await nextFrames(1);
                 }
+                if (!ov.el.isConnected) return;
                 if (!card || !media) {
+                    resetHomeState();
                     ov.el.remove();
                     l.overlay = undefined;
                     drawFrameLines();
@@ -313,9 +316,6 @@ export function WorkTransitionProvider({ children }: { children: React.ReactNode
                 }
                 const c = card;
                 const m = media;
-                // land on the zoom the WebGL card rests at, so the hand-off back to the real card does not pop
-                const zoom = cardZoom(m, false);
-                gsap.set(ov.layer, { scale: zoom * 1.12 });
                 // the first card we opened may not be the one we land on (work -> next work), so clear
                 // every card the open left hidden before hiding the target
                 clearCardTransitionState();
@@ -325,16 +325,22 @@ export function WorkTransitionProvider({ children }: { children: React.ReactNode
                 // restore the home content that was faded out on open (fresh mount, so make sure)
                 gsap.to(HOME_FADE, { opacity: 1, duration: 0.3, ease: "power2.out", overwrite: true });
 
-                let rect = m.getBoundingClientRect();
+                // Allow pin spacers and Lenis dimensions to settle before measuring the target.
+                await nextFrames(2);
+                if (!ov.el.isConnected) return;
+                setScroll(l.scrollY);
+                const rect = m.getBoundingClientRect();
                 if (rect.bottom < 0 || rect.top > window.innerHeight) {
                     setScroll(window.scrollY + rect.top - (window.innerHeight - rect.height) / 2);
                     await nextFrames(1);
-                    rect = m.getBoundingClientRect();
+                    if (!ov.el.isConnected) return;
                 }
-
-                // start the card video loading now, not whenever the lazy observer gets to it
-                primeCardVideo(m);
-
+                window.dispatchEvent(new Event(WORK_RESTORED_EVENT));
+                // The overlay follows live bounds. Accept wheel/touch input during the morph,
+                // while keeping the navigation guard until the card lands.
+                lenis()?.start();
+                const zoom = cardZoom(m, false);
+                gsap.set(ov.layer, { scale: zoom * 1.12 });
                 const radius = getComputedStyle(m).borderRadius;
 
                 // the target is LIVE: the freshly mounted scroll animations keep sliding the cards for a
@@ -357,24 +363,24 @@ export function WorkTransitionProvider({ children }: { children: React.ReactNode
                 const prog = { k: 0 };
 
                 const tl = gsap.timeline({
-                    onComplete: async () => {
-                        gsap.ticker.add(stick);
-                        // hold until the card stopped moving, has a video frame AND the GL plane had time to draw it
-                        await Promise.all([rectSettled(m, 2000), videoReady(m, 5000)]);
-                        await nextFrames(2);
+                    onComplete: () => {
+                        if (l.overlay !== ov || !ov.el.isConnected) return;
                         m.style.visibility = "";
                         c.removeAttribute(WORK_TRANSITIONING_ATTR);
+                        unlock();
+                        gsap.ticker.add(stick);
                         gsap.to(ov.el, {
                             opacity: 0,
                             duration: 0.35,
                             delay: 0.12,
                             onComplete: () => {
                                 gsap.ticker.remove(stick);
+                                if (l.overlay !== ov || !ov.el.isConnected) return;
                                 ov.el.remove();
                                 l.overlay = undefined;
-                                // the card has landed on the home page: draw the site frame back in
+                                l.tl = undefined;
+                                window.dispatchEvent(new Event(WORK_RESTORED_EVENT));
                                 drawFrameLines();
-                                unlock();
                             },
                         });
                     },
