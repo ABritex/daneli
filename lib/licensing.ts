@@ -6,30 +6,27 @@ export function isWorkOwnership(value: unknown): value is WorkOwnership {
     return value === "personal" || value === "client";
 }
 
-/**
- * copyright / ownership wording for portfolio work.
- * keep the holder here so the page copy and JSON-LD stay in sync.
- */
+const artist = siteConfig.creator;
+
 export const workRights = {
-    holder: siteConfig.creator,
+    siteNotice: `Original artwork and portfolio design © ${artist} (DanEli). All rights reserved.`,
 
-    /** visible + structured notice. a license note overrides the default line. */
-    notice(year?: string | null, ownership: WorkOwnership = "personal", licenseNote?: string | null) {
-        const custom = licenseNote?.trim();
-        if (custom) return custom;
-
-        const period = year?.trim() || String(new Date().getFullYear());
-
-        if (ownership === "client") {
-            return `© ${period} ${siteConfig.creator}. Client work; shown with permission. All rights reserved by the client.`;
-        }
-
-        return `© ${period} ${siteConfig.creator}. Original work, owned by the artist. Licensed for viewing only. All rights reserved.`;
+    // A client relationship or a custom credit does not establish who owns the copyright.
+    holder(ownership?: WorkOwnership, licenseNote?: string | null) {
+        return ownership === "personal" && !licenseNote?.trim() ? artist : undefined;
     },
 
-    /** gallery items don't carry per-item ownership yet, so keep the collection wording neutral */
-    collectionNotice(year?: string | null) {
-        const period = year?.trim() || String(new Date().getFullYear());
-        return `© ${period} ${siteConfig.creator}. Portfolio work shown for viewing only. Rights remain with the respective owners.`;
+    notice(year?: string | null, ownership?: WorkOwnership, licenseNote?: string | null) {
+        const custom = licenseNote?.trim();
+        if (custom) return custom;
+        if (ownership !== "personal") {
+            return `Portfolio work by ${artist} (DanEli). Rights remain with the respective owners. Contact the rights holder before reuse.`;
+        }
+        const date = year?.trim();
+        return `© ${date ? date + " " : ""}${artist} (DanEli). All rights reserved. Please request permission before reproducing or adapting this work.`;
+    },
+
+    collectionNotice() {
+        return `Original artwork © ${artist} (DanEli). All rights reserved. Client and third-party material belongs to its respective owners.`;
     },
 };

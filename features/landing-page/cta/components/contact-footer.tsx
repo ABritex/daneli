@@ -1,5 +1,6 @@
 "use client";
 
+import { workRights } from "@/lib/licensing";
 import { CONTACT_EMAIL, TIMEZONE_LABEL } from "../config";
 import { useLocalTime } from "../hooks/use-local-time";
 
@@ -14,7 +15,7 @@ function ArrowUp() {
 }
 
 export function ContactFooter({ active }: { active: boolean }) {
-    const { time, year } = useLocalTime(active);
+    const { time } = useLocalTime(active);
 
     const toTop = () => {
         const lenis = (window as unknown as { __lenis?: LenisLike }).__lenis;
@@ -59,13 +60,12 @@ export function ContactFooter({ active }: { active: boolean }) {
                 </div>
 
                 <div data-footer-item className="col-span-1 md:col-span-1 md:text-right">
-                    <p>Designed by Elijah Daniel V. Reyes,</p>
+                    <p>{workRights.siteNotice}</p>
                     <p className="text-foreground">
-                        built by{" "}
+                        Built by{" "}
                         <a href="https://nixs-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-70">
                             Nicholas Abeleda
-                        </a>{" "}
-                        © {year || "2026"}
+                        </a>
                     </p>
                 </div>
             </div>

@@ -155,7 +155,8 @@ export function WorkPage({ work: rawWork, allWorks: rawAllWorks }: { work?: Work
                     </div>
 
                     <p {...{ [FADE_ATTR]: "" }} className="mt-8 max-w-[26rem] border-t border-foreground/10 pt-4 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
-                        {workRights.notice(resolved.year, resolved.ownership, resolved.licenseNote)}
+                        {workRights.notice(resolved.year, resolved.ownership, resolved.licenseNote)}{" "}
+                        <a href="/contact" className="underline underline-offset-4 hover:text-foreground">Rights enquiries</a>
                     </p>
                 </section>
 

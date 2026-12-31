@@ -1,3 +1,4 @@
+import { workRights } from "@/lib/licensing";
 import { getWorkSlug } from "@/features/works/data";
 import { getWorks } from "@/lib/db-content";
 import { projectSummary } from "@/lib/project-summaries";
@@ -18,6 +19,10 @@ export async function GET() {
 - [Gallery](${absoluteUrl("/gallery")}) — Artwork, photography and video
 - [Resume](${absoluteUrl("/resume")}) — Experience, skills and education
 - [Contact](${absoluteUrl("/contact")}) — Commissions and collaborations
+
+## Artwork and permissions
+${workRights.collectionNotice()}
+See each project for its credits. [Ask about reuse](${absoluteUrl("/contact")}).
 
 ## Selected work
 ${projects.join("\n")}

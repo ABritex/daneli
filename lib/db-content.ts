@@ -41,7 +41,7 @@ function toWork(row: typeof worksTable.$inferSelect): Work {
             Array.isArray(row.galleryItems) && row.galleryItems.length
                 ? row.galleryItems.map((item) => ({ url: String(item.url ?? ""), caption: String(item.caption ?? "") })).filter((item) => item.url)
                 : (row.gallery ?? []).map((url) => ({ url, caption: "" })),
-        ownership: isWorkOwnership(row.ownership) ? row.ownership : "personal",
+        ownership: isWorkOwnership(row.ownership) ? row.ownership : undefined,
         licenseNote: row.licenseNote,
     };
 }

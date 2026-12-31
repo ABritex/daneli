@@ -24,5 +24,8 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit
 
+      - name: Test project credits
+        run: bun test lib/licensing.test.mjs
+
       - name: Build
         run: bun run build

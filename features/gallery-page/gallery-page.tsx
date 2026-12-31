@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import Masonry from "@/components/ui/masonry";
 import type { GallerySectionRow } from "@/lib/db-content";
@@ -48,7 +49,10 @@ export async function GalleryPage({ sections }: GalleryPageProps) {
                                 />
                             </section>
                         ))}
-                        <p className="mt-4 border-t border-foreground/10 pt-6 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">{workRights.collectionNotice()}</p>
+                        <p className="mt-4 border-t border-foreground/10 pt-6 font-mono text-[10px] uppercase leading-[1.7] tracking-[0.16em] text-foreground/45">
+                            {workRights.collectionNotice()}{" "}
+                            <Link href="/contact" className="underline underline-offset-4 hover:text-foreground">Request permission to reuse artwork</Link>
+                        </p>
                     </>
                 )}
             </div>

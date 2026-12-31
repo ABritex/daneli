@@ -53,6 +53,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     if (!work) notFound();
     const path = `/work/${slug}`;
     const description = work.description.trim() || projectSummary(slug, work);
+    const holder = workRights.holder(work.ownership, work.licenseNote);
     const jsonLd = {
         "@id": absoluteUrl(`${path}#work`),
         "@type": "CreativeWork",
@@ -66,10 +67,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             "@type": "Person",
             name: siteConfig.creator,
         },
-        copyrightHolder: {
-            "@type": work.ownership === "client" ? "Organization" : "Person",
-            name: work.ownership === "client" && work.client ? work.client : workRights.holder,
-        },
+        copyrightHolder: holder ? { "@id": absoluteUrl("/#person"), "@type": "Person", name: holder } : undefined,
+        acquireLicensePage: absoluteUrl("/contact"),
         copyrightNotice: workRights.notice(work.year, work.ownership, work.licenseNote),
     };
 

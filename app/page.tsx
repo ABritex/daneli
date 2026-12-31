@@ -1,3 +1,4 @@
+import { workRights } from "@/lib/licensing";
 import { JsonLd } from "@/components/seo/json-ld";
 import { proxyMedia } from "@/features/works/data";
 import { LandingPage } from "@/features/landing-page";
@@ -36,6 +37,8 @@ export default async function Page() {
                 description: siteConfig.description,
                 inLanguage: "en",
                 publisher: person,
+                copyrightNotice: workRights.siteNotice,
+                acquireLicensePage: absoluteUrl("/contact"),
             },
             {
                 "@type": "Person",
