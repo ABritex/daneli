@@ -1,197 +1,148 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-// Auth tables (shared with dan-eli-admin)
-export const user = pgTable("user", {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    email: text("email").notNull().unique(),
-    emailVerified: boolean("email_verified").notNull().default(false),
-    image: text("image"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+// The admin owns the base tables and defines these views in scripts/portfolio-views.sql.
+const portfolio = pgSchema("portfolio");
 
-export const session = pgTable("session", {
-    id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
-        .notNull()
-        .references(() => user.id, { onDelete: "cascade" }),
-});
-
-export const account = pgTable("account", {
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-        .notNull()
-        .references(() => user.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const verification = pgTable("verification", {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
+export const siteSettings = portfolio.view("site_settings", {
+    key: text("key").notNull(),
     value: text("value").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-// Shared content tables: keep hero_images/works/site_settings in sync with dan-eli-admin/db/schema.ts.
-export const siteSettings = pgTable("site_settings", {
-    key: text("key").primaryKey(),
-    value: text("value").default("").notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const heroImages = pgTable("hero_images", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const heroImages = portfolio.view("hero_images", {
+    id: uuid("id").notNull(),
     imageUrl: text("image_url").notNull(),
     mobileImageUrl: text("mobile_image_url"),
-    alt: text("alt").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    active: boolean("active").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    alt: text("alt").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    active: boolean("active").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const works = pgTable("works", {
-    id: uuid("id").defaultRandom().primaryKey(),
-    slug: text("slug").notNull().unique(),
+export const works = portfolio.view("works", {
+    id: uuid("id").notNull(),
+    slug: text("slug").notNull(),
     name: text("name").notNull(),
-    description: text("description").default("").notNull(),
-    year: text("year").default("").notNull(),
-    client: text("client").default("").notNull(),
-    role: text("role").default("").notNull(),
-    tags: text("tags").array().default([]).notNull(),
+    description: text("description").notNull(),
+    year: text("year").notNull(),
+    client: text("client").notNull(),
+    role: text("role").notNull(),
+    tags: text("tags").array().notNull(),
     posterUrl: text("poster_url"),
-    posterCaption: text("poster_caption").default("").notNull(),
+    posterCaption: text("poster_caption").notNull(),
     videoUrl: text("video_url"),
     href: text("href"),
     liveUrl: text("live_url"),
-    liveUrlTitle: text("live_url_title").default("").notNull(),
-    liveUrlCaption: text("live_url_caption").default("").notNull(),
-    gallery: text("gallery").array().default([]).notNull(),
-    galleryItems: jsonb("gallery_items").$type<{ url: string; caption: string }[]>().default([]).notNull(),
-    ownership: text("ownership").default("personal").notNull(),
-    licenseNote: text("license_note").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    liveUrlTitle: text("live_url_title").notNull(),
+    liveUrlCaption: text("live_url_caption").notNull(),
+    gallery: text("gallery").array().notNull(),
+    galleryItems: jsonb("gallery_items").$type<{ url: string; caption: string }[]>().notNull(),
+    ownership: text("ownership").notNull(),
+    licenseNote: text("license_note").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-// Resume (editable content)
-export const resumeExperiences = pgTable("resume_experiences", {
-    id: uuid("id").defaultRandom().primaryKey(),
+// Published résumé entries
+export const resumeExperiences = portfolio.view("resume_experiences", {
+    id: uuid("id").notNull(),
     role: text("role").notNull(),
     company: text("company").notNull(),
-    period: text("period").default("").notNull(),
-    description: text("description").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    period: text("period").notNull(),
+    description: text("description").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const resumeEducation = pgTable("resume_education", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const resumeEducation = portfolio.view("resume_education", {
+    id: uuid("id").notNull(),
     degree: text("degree").notNull(),
     school: text("school").notNull(),
-    period: text("period").default("").notNull(),
-    description: text("description").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    period: text("period").notNull(),
+    description: text("description").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const resumeSkills = pgTable("resume_skills", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const resumeSkills = portfolio.view("resume_skills", {
+    id: uuid("id").notNull(),
     category: text("category").notNull(),
-    items: text("items").array().default([]).notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    items: text("items").array().notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const resumeCertificates = pgTable("resume_certificates", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const resumeCertificates = portfolio.view("resume_certificates", {
+    id: uuid("id").notNull(),
     title: text("title").notNull(),
-    issuer: text("issuer").default("").notNull(),
-    date: text("date").default("").notNull(),
+    issuer: text("issuer").notNull(),
+    date: text("date").notNull(),
     url: text("url"),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const resumeProjects = pgTable("resume_projects", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const resumeProjects = portfolio.view("resume_projects", {
+    id: uuid("id").notNull(),
     title: text("title").notNull(),
-    description: text("description").default("").notNull(),
-    role: text("role").default("").notNull(),
+    description: text("description").notNull(),
+    role: text("role").notNull(),
     link: text("link"),
-    period: text("period").default("").notNull(),
-    tags: text("tags").array().default([]).notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    period: text("period").notNull(),
+    tags: text("tags").array().notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-export const resumeActivities = pgTable("resume_activities", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const resumeActivities = portfolio.view("resume_activities", {
+    id: uuid("id").notNull(),
     title: text("title").notNull(),
-    organization: text("organization").default("").notNull(),
-    period: text("period").default("").notNull(),
-    description: text("description").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    organization: text("organization").notNull(),
+    period: text("period").notNull(),
+    description: text("description").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
 // Gallery sections (e.g. "Selected Frames")
-export const gallerySections = pgTable("gallery_sections", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const gallerySections = portfolio.view("gallery_sections", {
+    id: uuid("id").notNull(),
     name: text("name").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
 
-// Gallery (masonry) items - editable in admin
-export const galleryItems = pgTable("gallery_items", {
-    id: uuid("id").defaultRandom().primaryKey(),
-    sectionId: uuid("section_id").references(() => gallerySections.id, { onDelete: "set null" }),
+// Published items belonging to published sections
+export const galleryItems = portfolio.view("gallery_items", {
+    id: uuid("id").notNull(),
+    sectionId: uuid("section_id"),
     imageUrl: text("image_url").notNull(),
-    title: text("title").default("").notNull(),
-    subtitle: text("subtitle").default("").notNull(),
-    awardWinning: boolean("award_winning").default(false).notNull(),
-    awardTopText: text("award_top_text").default("").notNull(),
-    awardSublabel: text("award_sublabel").default("").notNull(),
-    awardLabel: text("award_label").default("AWARD WINNING").notNull(),
-    awardYear: text("award_year").default("").notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    published: boolean("published").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull(),
+    awardWinning: boolean("award_winning").notNull(),
+    awardTopText: text("award_top_text").notNull(),
+    awardSublabel: text("award_sublabel").notNull(),
+    awardLabel: text("award_label").notNull(),
+    awardYear: text("award_year").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    published: boolean("published").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+}).existing();
