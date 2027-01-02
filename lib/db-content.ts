@@ -21,6 +21,9 @@ import { getWorkSlug, proxyMedia, works as staticWorks, type Work } from "@/feat
 import { isWorkOwnership } from "@/lib/licensing";
 
 function toWork(row: typeof worksTable.$inferSelect): Work {
+    const href = row.href?.trim();
+    // Keep intentional external links. Internal links must resolve to the same clean path as the sitemap.
+    const slug = getWorkSlug({ href }) || row.slug;
     return {
         id: row.sortOrder + 1,
         updatedAt: row.updatedAt.toISOString(),
@@ -29,7 +32,7 @@ function toWork(row: typeof worksTable.$inferSelect): Work {
         media: row.posterUrl ?? "",
         mediaCaption: row.posterCaption ?? "",
         video: row.videoUrl ?? undefined,
-        href: row.href?.trim() || `/work/${row.slug}`,
+        href: href && !href.startsWith("/work/") ? href : `/work/${slug}`,
         url: row.liveUrl ?? undefined,
         urlTitle: row.liveUrlTitle ?? "",
         urlCaption: row.liveUrlCaption ?? "",

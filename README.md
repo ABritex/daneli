@@ -4,8 +4,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 Use the server-only `DATABASE_URL` for the `dan_eli_reader` login on the same Neon database as the admin.
 The site reads the `portfolio` views. Run migrations and maintain those views from dan-eli-admin.
-Keep `AWS_ENDPOINT_URL_S3` and `S3_BUCKET` for media rewrites, `NEXT_PUBLIC_SITE_URL` for canonical links,
-and `GMAIL_USER` and `GMAIL_APP_PASSWORD` for contact email. Storage upload credentials belong in the admin.
+Keep `AWS_ENDPOINT_URL_S3` and `S3_BUCKET` for media rewrites, and `GMAIL_USER` and `GMAIL_APP_PASSWORD` for contact email. Storage upload credentials belong in the admin.
+
+Canonical links use the verified public origin in `lib/site.ts`. See [Search and measurement](MEASUREMENT.md) for deployment checks and optional analytics.
 
 ## Getting Started
 

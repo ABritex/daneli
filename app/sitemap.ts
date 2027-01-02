@@ -6,9 +6,12 @@ import { getWorkSlug } from "@/features/works/data";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const works = await getWorks();
     const pages = ["/", "/gallery", "/contact", "/resume"].map((path) => ({ url: absoluteUrl(path) }));
+    const seen = new Set<string>();
     const projects = works.flatMap((work) => {
         const slug = getWorkSlug(work);
-        return slug ? [{ url: absoluteUrl(`/work/${slug}`), lastModified: work.updatedAt }] : [];
+        if (!slug || seen.has(slug)) return [];
+        seen.add(slug);
+        return [{ url: absoluteUrl(`/work/${slug}`), lastModified: work.updatedAt }];
     });
 
     return [...pages, ...projects];

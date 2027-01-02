@@ -13,16 +13,14 @@ export const instant = false;
 
 export async function generateStaticParams() {
     const works = await getWorks();
-    const params = works.map((work) => ({ slug: getWorkSlug(work) })).filter((p) => p.slug);
+    const params = Array.from(new Set(works.map(getWorkSlug).filter(Boolean)), (slug) => ({ slug }));
     if (params.length > 0) return params;
     // Fallback so Cache Components build validation passes when DB has no works yet
     return [{ slug: "placeholder" }];
 }
 
 function previewImage(work: Work) {
-    const still = getWorkPoster(work) ?? work.gallery.find(({ url, caption }) =>
-        /\.(webp|png|jpe?g)(?:\?|$)/i.test(url) && !/reference|inspiration/i.test(caption),
-    )?.url;
+    const still = getWorkPoster(work) ?? work.gallery.find(({ url, caption }) => /\.(webp|png|jpe?g)(?:\?|$)/i.test(url) && !/reference|inspiration/i.test(caption))?.url;
     return still ? proxyMedia(still) : siteConfig.ogImage;
 }
 
@@ -74,6 +72,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
     return (
         <>
+            <span hidden data-public-work={slug} />
             <PageSchema path={path} name={work.name} mainEntity={jsonLd} />
             <WorkPage work={{ ...work, description }} allWorks={allWorks} />
         </>

@@ -26,18 +26,21 @@ const storagePrefix = (() => {
     return prefix;
 })();
 
+const production = process.env.VERCEL_ENV === "production" && process.env.NODE_ENV === "production";
+const ga4 = production && process.env.DANELI_GA4 === "1";
+
 const CSP = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'self'",
     "form-action 'self'",
-    "script-src 'self' 'unsafe-inline' https://vercel.live",
+    "script-src 'self' 'unsafe-inline' https://vercel.live" + (ga4 ? " https://www.googletagmanager.com/gtag/js" : ""),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https://vercel.live",
+    "connect-src 'self' https://vercel.live" + (ga4 ? " https://www.google-analytics.com https://region1.google-analytics.com" : ""),
     "frame-src 'self' https://www.youtube-nocookie.com https://vercel.live",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",
@@ -47,6 +50,9 @@ const nextConfig: NextConfig = {
     cacheComponents: true,
     partialPrefetching: true,
     env: {
+        NEXT_PUBLIC_DANELI_GA4: ga4 ? "1" : "0",
+        NEXT_PUBLIC_DANELI_WEB: production && process.env.DANELI_WEB_ANALYTICS === "1" ? "1" : "0",
+        NEXT_PUBLIC_DANELI_SPEED: production && process.env.DANELI_SPEED_INSIGHTS === "1" ? "1" : "0",
         NEXT_PUBLIC_MEDIA_STORAGE_PREFIX: storagePrefix,
     },
     images: {
@@ -67,8 +73,9 @@ const nextConfig: NextConfig = {
             {
                 source: "/:path*",
                 headers: [
+                    ...(process.env.VERCEL_ENV === "preview" ? [{ key: "X-Robots-Tag", value: "noindex" }] : []),
                     { key: "X-Content-Type-Options", value: "nosniff" },
-                    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+                    { key: "Referrer-Policy", value: "strict-origin" },
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
                     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
                     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },

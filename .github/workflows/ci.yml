@@ -32,5 +32,8 @@ jobs:
       - name: Test project credits and request protections
         run: bun test lib/licensing.test.mjs lib/security.test.mjs
 
+      - name: Test measurement consent and public URLs
+        run: bun test lib/measurement.test.mjs
+
       - name: Build
         run: bun run build

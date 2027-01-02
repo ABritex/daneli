@@ -43,8 +43,9 @@ export type WorkPreview = Pick<Work, "id" | "name" | "href" | "media" | "video" 
 
 export const works: Work[] = [];
 
-export function getWorkSlug(work: WorkPreview): string {
-    return work.href?.match(/^\/work\/([^/?#]+)$/)?.[1] ?? "";
+export function getWorkSlug(work: Pick<WorkPreview, "href">): string {
+    const slug = work.href?.match(/^\/work\/([a-zA-Z0-9_-]+)\/?(?:[?#].*)?$/)?.[1];
+    return slug && slug !== "placeholder" ? slug : "";
 }
 
 export function getWorkBySlug(slug: string): Work | undefined {

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Measurement } from "@/components/site/measurement";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -82,6 +84,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <script dangerouslySetInnerHTML={{ __html: BOOT }} />
             </head>
             <body className="min-h-full flex flex-col">
+                <Suspense fallback={null}>
+                    <Measurement />
+                </Suspense>
                 <ConsoleEasterEgg />
                 <SmoothScroll>
                     <WorkTransitionProvider>

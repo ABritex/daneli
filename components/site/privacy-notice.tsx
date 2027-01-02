@@ -1,7 +1,40 @@
 "use client";
 
 import { useRef } from "react";
+import { chooseMeasurement, services, useMeasurementChoice } from "@/lib/measurement-consent";
 import { siteConfig } from "@/lib/site";
+
+function MeasurementChoice() {
+    const choice = useMeasurementChoice();
+    if (choice === "unavailable") return null;
+    const active = choice === "allowed" || choice === "inactive";
+    const button = "min-h-10 cursor-pointer border border-foreground/40 px-3";
+    return (
+        <span className="mt-4 block">
+            <strong>Optional measurement</strong>
+            <span className="mt-1 block">
+                {services.google && "Google Analytics counts page views using first-party cookies lasting up to 90 days from your last visit. "}
+                {services.web && "Vercel Web Analytics counts page visits. "}
+                {services.speed && "Vercel Speed Insights samples loading and interaction times. "}
+                These services can receive public page addresses, device details and your IP address. We exclude form contents and use no advertising features. Your choice is stored in this browser.
+                You can change it here anytime without affecting access or sending a message.
+            </span>
+            <span className="mt-2 block" role="status">
+                {choice === "allowed" ? "Measurement allowed." : choice === "blocked" ? "Measurement off. Check your browser storage settings to save a choice." : "Measurement off."}
+            </span>
+            <span className="mt-2 flex flex-wrap gap-2">
+                {!active && (
+                    <button className={button} type="button" onClick={() => chooseMeasurement(true)}>
+                        Allow
+                    </button>
+                )}
+                <button className={button} type="button" onClick={() => chooseMeasurement(false)}>
+                    {active ? "Withdraw consent" : "Decline"}
+                </button>
+            </span>
+        </span>
+    );
+}
 
 export function PrivacyNotice({ email = siteConfig.email }: { email?: string }) {
     const dialog = useRef<HTMLDialogElement>(null);
@@ -42,6 +75,7 @@ export function PrivacyNotice({ email = siteConfig.email }: { email?: string }) 
                     Vercel and media hosts process connection details such as your IP address to deliver and protect this site. Short-lived counters help prevent spam. Hosting logs and backups follow
                     provider retention settings. Playing a YouTube video connects your browser to Google, which receives your IP address and playback activity.
                 </span>
+                <MeasurementChoice />
             </dialog>
         </>
     );

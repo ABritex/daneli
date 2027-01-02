@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
+export const portfolioOrigin = "https://dan-eli.vercel.app";
+
 export const siteConfig = {
     name: "DanEli",
     title: "DanEli | Elijah Daniel Reyes – 3D Motion, VFX & Film",
     description: "Elijah Daniel V. Reyes (DanEli) is a creative generalist in Parañaque, Philippines. Explore his 3D animation, motion graphics, VFX and cinematography.",
-    url: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://dan-eli.vercel.app").origin,
+    url: portfolioOrigin,
     locale: "en_PH",
     ogImage: "/opengraph-image",
     creator: "Elijah Daniel V. Reyes",

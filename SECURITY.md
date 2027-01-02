@@ -6,7 +6,7 @@ Keep the public app on its read-only portfolio database login. Never supply admi
 
 The Privacy link describes Gmail delivery and manual deletion. Check that the public email address and the destination inbox are monitored by the authorized operator. Review old messages and attachments regularly. For a request, verify the requester with minimum information, locate the relevant conversation and copies, and handle corrections and deletions in the mailbox, including Sent and Trash where applicable. Explain any required exceptions or provider backup limitations to the requester. The portfolio cannot purge mailboxes, provider logs or backups. Confirm actual retention periods and the notice against [National Privacy Commission guidance](https://privacy.gov.ph/the-right-to-be-informed/).
 
-Tag Manager is disabled. Reassess data recipients, consent, withdrawal and the content security policy before enabling analytics. Search Console verification and crawling are independent of the removed script.
+Tag Manager remains disabled. [Optional measurement](MEASUREMENT.md) requires a production switch, the exact public origin and visitor consent. Keep the Google switch off until the stream's automatic events and any other emitters have been reviewed. Search Console verification and crawling work independently.
 
 ## Local limits
 
